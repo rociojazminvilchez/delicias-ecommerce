@@ -1,6 +1,9 @@
+import { useNavigate } from "react-router-dom";
 import "./Confirmacion.css";
 
 export default function Confirmacion() {
+  const navigate = useNavigate();
+
   return (
     <div className="confirmacion-container">
       <div className="confirmacion-card">
@@ -16,7 +19,10 @@ export default function Confirmacion() {
 
         <h3>Número de pedido: #0001</h3>
 
-        <button className="confirmacion-btn">
+        <button
+          className="confirmacion-btn"
+          onClick={() => navigate("/")}
+        >
           Volver al inicio
         </button>
       </div>

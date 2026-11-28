@@ -1,6 +1,8 @@
+import { useNavigate } from "react-router-dom";
 import "./Checkout.css";
 
 export default function Checkout() {
+  const navigate = useNavigate();
   const carrito = [
     {
       id: 1,
@@ -74,7 +76,10 @@ export default function Checkout() {
         </label>
       </section>
 
-      <button className="checkout-btn">
+      <button
+        className="checkout-btn"
+        onClick={() => navigate("/confirmacion")}
+      >
         Confirmar pedido
       </button>
     </div>

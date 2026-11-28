@@ -1,6 +1,8 @@
+import { useNavigate } from "react-router-dom";
 import "./Retiro.css";
 
 export default function Retiro() {
+  const navigate = useNavigate();
   const carrito = [
     {
       id: 1,
@@ -58,7 +60,10 @@ export default function Retiro() {
         />
       </section>
 
-      <button className="retiro-btn">
+      <button
+        className="retiro-btn"
+        onClick={() => navigate("/checkout")}
+      >
         Continuar al checkout
       </button>
     </div>
