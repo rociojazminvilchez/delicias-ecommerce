@@ -10,8 +10,8 @@ const categorias = [
 ];
 
 export default function Navbar() {
-//  const { carrito } = useCarrito();
-//  console.log(carrito);
+ const { carrito } = useCarrito(); //borar
+ console.log(carrito); //bnorrar
   const cantidadCarrito = 0;
 
   return (
