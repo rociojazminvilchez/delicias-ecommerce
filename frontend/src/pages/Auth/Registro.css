@@ -1,0 +1,41 @@
+.registro-container {
+  max-width: 500px;
+  margin: 3rem auto;
+  padding: 2rem;
+}
+
+.registro-card {
+  background: white;
+  padding: 2rem;
+  border-radius: 12px;
+}
+
+.registro-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.registro-form input {
+  padding: 12px;
+  border: 1px solid var(--rosa-claro);
+  border-radius: 8px;
+}
+
+.registro-btn {
+  background: var(--rosa);
+  color: white;
+  border: none;
+  padding: 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.registro-btn:hover {
+  opacity: 0.9;
+}
+
+.registro-link {
+  text-align: center;
+  margin-top: 1rem;
+}
