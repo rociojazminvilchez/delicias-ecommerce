@@ -1,3 +1,124 @@
+import { useState } from "react";
+import { useParams, Link } from "react-router-dom";
+import productos from "../../data/productos.json";
+import "./DetalleProducto.css";
+
+const etiquetasInclusivo = {
+  "sin-lacteos": "Sin lácteos",
+  "sin-azucar-refinada": "Sin azúcar refinada",
+  "sin-tacc": "Sin TACC",
+};
+
 export default function DetalleProducto() {
-  return <h1>Detalle de producto</h1>;
+  const { id } = useParams();
+
+  // Los useState van ANTES de cualquier return
+  const [varianteElegida, setVarianteElegida] = useState(null);
+  const [cantidad, setCantidad] = useState(1);
+
+  const producto = productos.find((p) => p.id === parseInt(id));
+
+  if (!producto) {
+    return (
+      <section className="detalle">
+        <h1>Producto no encontrado</h1>
+        <Link to="/catalogo">Volver al catálogo</Link>
+      </section>
+    );
+  }
+
+  // Si el cliente no eligió nada, usamos la primera variante
+  const variante = varianteElegida ?? producto.variantes[0];
+
+  return (
+    <section className="detalle">
+      <Link to="/catalogo" className="detalle__volver">
+        ← Volver al catálogo
+      </Link>
+
+      <div className="detalle__grid">
+        <div className="detalle__imagen">
+          <img
+            src={producto.imagen}
+            alt={producto.nombre}
+            onError={(e) => {
+              e.target.style.display = "none";
+            }}
+          />
+        </div>
+
+        <div className="detalle__info">
+          <h1>{producto.nombre}</h1>
+          <p className="detalle__precio">
+            ${producto.precio.toLocaleString("es-AR")}
+          </p>
+          <p className="detalle__descripcion">{producto.descripcion}</p>
+
+          <div className="detalle__etiquetas">
+            {producto.inclusivo.map((tipo) => (
+              <span key={tipo} className="etiqueta etiqueta--verde">
+                {etiquetasInclusivo[tipo]}
+              </span>
+            ))}
+            <span className="etiqueta etiqueta--lila">
+              🕐 Pedir con {producto.anticipacionHoras} hs de anticipación
+            </span>
+          </div>
+
+          {producto.variantes.length > 0 && (
+            <div className="detalle__bloque">
+              <h3>Tamaño</h3>
+              <div className="detalle__opciones">
+                {producto.variantes.map((v) => (
+                  <button
+                    key={v}
+                    className={
+                      v === variante
+                        ? "opcion opcion--activa"
+                        : "opcion"
+                    }
+                    onClick={() => setVarianteElegida(v)}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="detalle__bloque detalle__retiro">
+            <h3>Retiro</h3>
+            <p>
+              Elegís la fecha y la franja horaria al finalizar tu pedido.
+            </p>
+          </div>
+
+          <div className="detalle__compra">
+            <div className="cantidad">
+              <button onClick={() => setCantidad(Math.max(1, cantidad - 1))}>
+                −
+              </button>
+              <span>{cantidad}</span>
+              <button onClick={() => setCantidad(cantidad + 1)}>+</button>
+            </div>
+            <button className="detalle__agregar">Agregar al pedido</button>
+          </div>
+
+          <div className="detalle__bloque">
+            <h3>Ingredientes</h3>
+            <p>{producto.ingredientes.join(", ")}</p>
+          </div>
+
+          <div className="detalle__bloque">
+            <h3>Alérgenos</h3>
+            <p>
+              {producto.alergenos.length > 0
+                ? producto.alergenos.join(", ")
+                : "No contiene alérgenos declarados."}
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
 }
