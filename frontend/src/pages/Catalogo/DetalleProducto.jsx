@@ -12,7 +12,6 @@ const etiquetasInclusivo = {
 export default function DetalleProducto() {
   const { id } = useParams();
 
-  // Los useState van ANTES de cualquier return
   const [varianteElegida, setVarianteElegida] = useState(null);
   const [cantidad, setCantidad] = useState(1);
 
@@ -27,8 +26,11 @@ export default function DetalleProducto() {
     );
   }
 
-  // Si el cliente no eligió nada, usamos la primera variante
+  // Si no eligió nada, usamos la primera variante (o undefined si no tiene)
   const variante = varianteElegida ?? producto.variantes[0];
+
+  // Si hay variante, su precio; si no, el del producto
+  const precioActual = variante ? variante.precio : producto.precio;
 
   return (
     <section className="detalle">
@@ -50,7 +52,7 @@ export default function DetalleProducto() {
         <div className="detalle__info">
           <h1>{producto.nombre}</h1>
           <p className="detalle__precio">
-            ${producto.precio.toLocaleString("es-AR")}
+            ${precioActual.toLocaleString("es-AR")}
           </p>
           <p className="detalle__descripcion">{producto.descripcion}</p>
 
@@ -67,19 +69,19 @@ export default function DetalleProducto() {
 
           {producto.variantes.length > 0 && (
             <div className="detalle__bloque">
-              <h3>Tamaño</h3>
+              <h3>Presentación</h3>
               <div className="detalle__opciones">
                 {producto.variantes.map((v) => (
                   <button
-                    key={v}
+                    key={v.nombre}
                     className={
-                      v === variante
+                      v.nombre === variante.nombre
                         ? "opcion opcion--activa"
                         : "opcion"
                     }
                     onClick={() => setVarianteElegida(v)}
                   >
-                    {v}
+                    {v.nombre}
                   </button>
                 ))}
               </div>
@@ -88,9 +90,7 @@ export default function DetalleProducto() {
 
           <div className="detalle__bloque detalle__retiro">
             <h3>Retiro</h3>
-            <p>
-              Elegís la fecha y la franja horaria al finalizar tu pedido.
-            </p>
+            <p>Elegís la fecha y la franja horaria al finalizar tu pedido.</p>
           </div>
 
           <div className="detalle__compra">
@@ -106,16 +106,16 @@ export default function DetalleProducto() {
 
           <div className="detalle__bloque">
             <h3>Ingredientes</h3>
-            <p>{producto.ingredientes.join(", ")}</p>
+            <p>{producto.ingredientes.join(", ").replace(/^./, (c) => c.toUpperCase())+"."}</p>
           </div>
 
           <div className="detalle__bloque">
             <h3>Alérgenos</h3>
-            <p>
-              {producto.alergenos.length > 0
-                ? producto.alergenos.join(", ")
-                : "No contiene alérgenos declarados."}
-            </p>
+           <p>
+            {producto.alergenos.length > 0
+             ? producto.alergenos.join(", ").replace(/^./, (c) => c.toUpperCase())+"."
+             : "No contiene alérgenos declarados."}
+</p>
           </div>
         </div>
       </div>
