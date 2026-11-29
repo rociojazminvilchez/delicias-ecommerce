@@ -3,8 +3,6 @@ import productos from "../../data/productos.json";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import "./Home.css";
 
-
-
 const categorias = [
   { nombre: "Pastelería", enlace: "/catalogo?categoria=pasteleria", icono: "🎂", color: "#f4c6dc" },
   { nombre: "Tortas", enlace: "/catalogo?categoria=tortas", icono: "💜", color: "#e0d0f5" },
@@ -28,9 +26,15 @@ export default function Home() {
             Ver productos →
           </Link>
         </div>
-        <div className="hero__imagen">
-          <span className="hero__etiqueta">🕐 Retiro desde mañana</span>
-        </div>
+
+      <div className="hero__imagen">
+        <img
+         src="/productos/varios.jpg"
+          alt="Variedad de pastelería y panadería artesanal de Delicias"
+          className="hero__foto"
+        />
+        <span className="hero__etiqueta">🕐 Retiro en 24-48hs</span>
+     </div>
       </section>
 
       {/* 2. Categorías */}
@@ -63,7 +67,13 @@ export default function Home() {
             Reservar mi retiro
           </Link>
         </div>
-        <div className="banner__imagen" />
+        <div className="banner__imagen">
+        <img
+         src="/productos/varios2.jpg"
+          alt="Variedad de pastelería y panadería artesanal de Delicias"
+          className="hero__foto"
+        />
+        </div>
       </section>
     </main>
   );
