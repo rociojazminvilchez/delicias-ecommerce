@@ -1,0 +1,93 @@
+.carrito {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.carrito--vacio {
+  text-align: center;
+  padding: 64px 16px;
+}
+
+.carrito h1 {
+  margin: 0 0 20px;
+}
+
+.carrito__lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.linea {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+}
+
+.linea__info h3 {
+  margin: 0;
+  font-size: 16px;
+}
+
+.linea__variante,
+.linea__precio {
+  margin: 4px 0 0;
+  font-size: 13px;
+}
+
+.linea__subtotal {
+  margin: 0;
+  min-width: 90px;
+  text-align: right;
+  font-weight: 700;
+  color: var(--rosa);
+}
+
+.linea__quitar {
+  border: none;
+  background: none;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.carrito__resumen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 24px;
+  padding: 20px;
+  border-radius: 20px;
+  background: #fde9a8;
+}
+
+.carrito__total {
+  margin: 0;
+  font-size: 18px;
+}
+
+.carrito__boton {
+  display: inline-block;
+  padding: 12px 22px;
+  border-radius: 999px;
+  background: var(--rosa);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .linea {
+    grid-template-columns: 1fr auto;
+  }
+}

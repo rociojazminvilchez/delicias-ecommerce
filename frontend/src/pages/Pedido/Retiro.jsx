@@ -29,7 +29,7 @@ export default function Retiro() {
         {carrito.map((item) => (
           <div key={item.id}>
             <h3>{item.nombre}</h3>
-            <p>Variante: {item.variante}</p>
+            <p>Presentación: {item.variante}</p>
             <p>Cantidad: {item.cantidad}</p>
             <p>Mensaje: {item.nota}</p>
             <p>Precio: ${item.precio}</p>

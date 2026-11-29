@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import productos from "../../data/productos.json";
+import { useCarrito } from "../../context/CarritoContext";
 import "./DetalleProducto.css";
 
 const etiquetasInclusivo = {
@@ -11,11 +12,10 @@ const etiquetasInclusivo = {
 
 export default function DetalleProducto() {
   const { id } = useParams();
-
   const [varianteElegida, setVarianteElegida] = useState(null);
   const [cantidad, setCantidad] = useState(1);
-
   const producto = productos.find((p) => p.id === parseInt(id));
+  const { agregar } = useCarrito();
 
   if (!producto) {
     return (
@@ -31,6 +31,16 @@ export default function DetalleProducto() {
 
   // Si hay variante, su precio; si no, el del producto
   const precioActual = variante ? variante.precio : producto.precio;
+  function agregarAlPedido() {
+    agregar({
+    id: producto.id,
+    nombre: producto.nombre,
+    precio: precioActual,
+    variante: variante ? variante.nombre : null,
+    cantidad: cantidad,
+    anticipacionHoras: producto.anticipacionHoras,
+  }); 
+  }
 
   return (
     <section className="detalle">
@@ -101,7 +111,9 @@ export default function DetalleProducto() {
               <span>{cantidad}</span>
               <button onClick={() => setCantidad(cantidad + 1)}>+</button>
             </div>
-            <button className="detalle__agregar">Agregar al pedido</button>
+            <button className="detalle__agregar" onClick={agregarAlPedido}>
+             Agregar al pedido
+            </button>
           </div>
 
           <div className="detalle__bloque">
