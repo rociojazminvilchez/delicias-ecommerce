@@ -16,6 +16,7 @@ export default function DetalleProducto() {
   const [cantidad, setCantidad] = useState(1);
   const producto = productos.find((p) => p.id === parseInt(id));
   const { agregar } = useCarrito();
+  const [nota, setNota] = useState("");
 
   if (!producto) {
     return (
@@ -31,16 +32,20 @@ export default function DetalleProducto() {
 
   // Si hay variante, su precio; si no, el del producto
   const precioActual = variante ? variante.precio : producto.precio;
+
   function agregarAlPedido() {
-    agregar({
+  agregar({
     id: producto.id,
     nombre: producto.nombre,
     precio: precioActual,
     variante: variante ? variante.nombre : null,
     cantidad: cantidad,
+    nota: nota.trim(),
     anticipacionHoras: producto.anticipacionHoras,
-  }); 
-  }
+  });
+  setCantidad(1);
+  setNota("");
+ }
 
   return (
     <section className="detalle">
@@ -101,8 +106,24 @@ export default function DetalleProducto() {
           <div className="detalle__bloque detalle__retiro">
             <h3>Retiro</h3>
             <p>Elegís la fecha y la franja horaria al finalizar tu pedido.</p>
-          </div>
+          </div> 
 
+{/*Agregamos el bloque de personalizacion solo si el producto es una torta*/}
+
+        {producto.categoria === "tortas" && (
+          <div className="detalle__bloque">
+            <h3>Personalización</h3>
+            <textarea
+            className="detalle__nota"
+            placeholder="Ingrese un mensaje para la torta (opcional)"
+            maxLength={80}
+            rows={2}
+            value={nota}
+            onChange={(e) => setNota(e.target.value)} />
+          </div>
+        )}
+
+{ /* Boton para agregar cantidad al pedido */}   
           <div className="detalle__compra">
             <div className="cantidad">
               <button onClick={() => setCantidad(Math.max(1, cantidad - 1))}>

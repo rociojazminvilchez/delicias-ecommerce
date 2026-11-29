@@ -172,3 +172,21 @@
     grid-template-columns: 1fr;
   }
 }
+
+{/*Personalizacion*/}
+.detalle__nota {
+  width: 100%;
+  padding: 10px 14px;
+  border: 2px solid var(--rosa-claro);
+  border-radius: 16px;
+  background: #fff;
+  color: var(--texto);
+  font-family: inherit;
+  font-size: 14px;
+  resize: none;
+}
+
+.detalle__nota:focus {
+  outline: none;
+  border-color: var(--rosa);
+}

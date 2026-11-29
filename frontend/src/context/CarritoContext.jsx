@@ -21,7 +21,7 @@ export function CarritoProvider({ children }) {
   }, [carrito]);
 
   function agregar(item) {
-    const clave = `${item.id}-${item.variante}`;
+    const clave = `${item.id}-${item.variante}-${item.nota || ""}`;
     const cantidad = item.cantidad || 1;
 
     setCarrito((actual) => {

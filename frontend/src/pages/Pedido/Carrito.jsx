@@ -29,6 +29,9 @@ export default function Carrito() {
               {linea.variante && (
                 <p className="linea__variante">{linea.variante}</p>
               )}
+              
+              {linea.nota && ( <p className="linea__nota">Mensaje: "{linea.nota}"</p>)}
+              
               <p className="linea__precio">
                 ${linea.precio.toLocaleString("es-AR")} c/u
               </p>
