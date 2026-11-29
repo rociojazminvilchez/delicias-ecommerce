@@ -10,7 +10,7 @@ const categorias = [
 ];
 
 export default function Navbar() {
-  const cantidadCarrito = 0;
+  const { cantidadTotal: cantidadCarrito } = useCarrito();
 
   return (
     <header className="navbar">
