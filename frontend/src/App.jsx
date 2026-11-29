@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
+/*components*/ 
 import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
 
@@ -10,11 +11,19 @@ import Carrito from "./pages/Pedido/Carrito";
 import Checkout from "./pages/Pedido/Checkout";
 import Confirmacion from "./pages/Pedido/Confirmacion";
 import Retiro from "./pages/Pedido/Retiro";
+
+/*auth*/
 import Login from "./pages/Auth/Login";
 import Registro from "./pages/Auth/Registro";
 import RecuperarPassword from "./pages/Auth/RecuperarPassword";
+
+/*cuenta*/
 import Perfil from "./pages/Cuenta/Perfil";
 import MisPedidos from "./pages/Cuenta/MisPedidos";
+
+/*info*/
+import ComoComprar from "./pages/Info/ComoComprar";
+import QuienesSomos from "./pages/Info/QuienesSomos";
 
 export default function App() {
   return (
@@ -33,6 +42,8 @@ export default function App() {
         <Route path="/recuperar-password" element={<RecuperarPassword />} />
         <Route path="/perfil" element={<Perfil />} />
         <Route path="/mis-pedidos" element={<MisPedidos />} />
+        <Route path="/como-comprar" element={<ComoComprar />} />
+        <Route path="/quienes-somos" element={<QuienesSomos />} />
       </Routes>
       <Footer />
     </BrowserRouter>
