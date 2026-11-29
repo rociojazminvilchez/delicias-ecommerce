@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import "./Navbar.css";
+import { useCarrito } from "../../context/CarritoContext";
 
 const categorias = [
   { nombre: "Pastelería", valor: "pasteleria" },
@@ -9,8 +10,7 @@ const categorias = [
 ];
 
 export default function Navbar() {
-  // Por ahora fijo en 0. Más adelante lo conectamos al carrito real.
-  const cantidadCarrito = 0;
+  const { cantidadTotal: cantidadCarrito } = useCarrito();
 
   return (
     <header className="navbar">

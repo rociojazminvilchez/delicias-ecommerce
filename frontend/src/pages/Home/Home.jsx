@@ -3,6 +3,8 @@ import productos from "../../data/productos.json";
 import ProductCard from "../../components/ProductCard/ProductCard";
 import "./Home.css";
 
+
+
 const categorias = [
   { nombre: "Pastelería", enlace: "/catalogo?categoria=pasteleria", icono: "🎂", color: "#f4c6dc" },
   { nombre: "Tortas", enlace: "/catalogo?categoria=tortas", icono: "💜", color: "#e0d0f5" },
@@ -16,6 +18,7 @@ export default function Home() {
 
   return (
     <main className="home">
+
       {/* 1. Hero */}
       <section className="hero">
         <div className="hero__texto">
