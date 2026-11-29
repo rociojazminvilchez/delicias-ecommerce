@@ -1,15 +1,10 @@
 import { Link } from "react-router-dom";
 import productos from "../../data/productos.json";
 import ProductCard from "../../components/ProductCard/ProductCard";
-import { useCarrito } from "../../context/CarritoContext"; //se borra
 import "./Home.css";
 
-const { agregar } = useCarrito(); //se borrra
-<button onClick={() => agregar({ id: 3, nombre: "Torta de chocolate", precio: 24000, variante: "12 porciones" })}>
-  PRUEBA: agregar
-</button>
 
-// fin borrar
+
 const categorias = [
   { nombre: "Pastelería", enlace: "/catalogo?categoria=pasteleria", icono: "🎂", color: "#f4c6dc" },
   { nombre: "Tortas", enlace: "/catalogo?categoria=tortas", icono: "💜", color: "#e0d0f5" },
@@ -23,6 +18,7 @@ export default function Home() {
 
   return (
     <main className="home">
+
       {/* 1. Hero */}
       <section className="hero">
         <div className="hero__texto">

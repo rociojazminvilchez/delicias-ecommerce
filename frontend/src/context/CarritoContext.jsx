@@ -25,7 +25,7 @@ export function CarritoProvider({ children }) {
   });
 }
 
-  const valor = { carrito };
+  const valor = { carrito, agregar };
 
   return (
     <CarritoContext.Provider value={valor}>{children}</CarritoContext.Provider>
