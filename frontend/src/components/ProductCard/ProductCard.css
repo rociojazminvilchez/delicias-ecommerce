@@ -9,6 +9,39 @@
   border-radius: 20px;
   background: #f4c6dc;
   overflow: hidden;
+  position: relative;
+}
+
+/* Mensaje al pasar sobre la imagen */
+.product-card__overlay {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  padding: 10px;
+  border-radius: 999px;
+  background: var(--rosa);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.2s, transform 0.2s;
+}
+
+.product-card:hover .product-card__overlay,
+.product-card:focus-visible .product-card__overlay {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* En pantallas táctiles no hay hover: el cartel se muestra siempre */
+@media (hover: none) {
+  .product-card__overlay {
+    opacity: 1;
+    transform: none;
+  }
 }
 
 .product-card__img img {
@@ -19,12 +52,12 @@
 
 .product-card__info {
   display: flex;
-  justify-content: space-between;
+  flex-direction: column;
+  gap: 2px;
   margin-top: 8px;
   font-size: 14px;
   font-weight: 600;
 }
-
 .product-card__precio {
   color: #e8609a;
 }
