@@ -5,8 +5,11 @@
 }
 
 .carrito--vacio {
-  text-align: center;
-  padding: 64px 16px;
+  min-height: 60vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
 }
 
 .carrito h1 {
@@ -92,7 +95,7 @@
   }
 }
 
-{/*Personalizacion*/}
+/*Personalizacion*/
 .linea__nota {
   margin: 4px 0 0;
   font-size: 13px;

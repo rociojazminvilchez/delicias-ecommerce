@@ -26,3 +26,9 @@ h3 {
 a {
   color: inherit;
 }
+
+.footer {
+  margin-top: auto;
+  background: var(--rosa-claro);
+}
+
