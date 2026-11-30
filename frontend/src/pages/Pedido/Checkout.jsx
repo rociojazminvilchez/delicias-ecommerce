@@ -1,10 +1,19 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useCarrito } from "../../context/CarritoContext";
 import "./Checkout.css";
 
 export default function Checkout() {
   const navigate = useNavigate();
+  const location = useLocation();
+
   const { carrito, total } = useCarrito();
+
+  const {
+    nombre,
+    email,
+    fecha,
+    horario,
+  } = location.state || {};
 
   return (
     <div className="checkout-container">
@@ -19,8 +28,11 @@ export default function Checkout() {
           carrito.map((item) => (
             <div key={item.clave}>
               <h3>{item.nombre}</h3>
+
               <p>Variante: {item.variante}</p>
+
               <p>Cantidad: {item.cantidad}</p>
+
               <p>Precio: ${item.precio}</p>
 
               {item.nota && (
@@ -30,22 +42,30 @@ export default function Checkout() {
           ))
         )}
 
-        <h3>Total: ${total}</h3>
+        <h3>Total: ${total.toLocaleString("es-AR")}</h3>
       </section>
 
       <section className="checkout-card">
         <h2>Datos de retiro</h2>
 
         <p>
-          <strong>Fecha:</strong> Pendiente
+          <strong>Fecha:</strong>{" "}
+          {fecha || "No seleccionada"}
         </p>
 
         <p>
-          <strong>Horario:</strong> Pendiente
+          <strong>Horario:</strong>{" "}
+          {horario || "No seleccionado"}
         </p>
 
         <p>
-          <strong>Retira:</strong> Pendiente
+          <strong>Retira:</strong>{" "}
+          {nombre || "No informado"}
+        </p>
+
+        <p>
+          <strong>Email:</strong>{" "}
+          {email || "No informado"}
         </p>
       </section>
 
@@ -61,6 +81,7 @@ export default function Checkout() {
           Transferencia bancaria
         </label>
 
+        <br />
         <br />
 
         <label>
