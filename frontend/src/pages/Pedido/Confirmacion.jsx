@@ -1,57 +1,60 @@
-import { useNavigate } from "react-router-dom";
-import { useCarrito } from "../../context/CarritoContext";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./Confirmacion.css";
 
 export default function Confirmacion() {
   const navigate = useNavigate();
+  const location = useLocation();
 
-  const { carrito, total, vaciar } = useCarrito();
+  const pedido = location.state?.pedido;
 
-  const numeroPedido = Math.floor(
-    1000 + Math.random() * 9000
-  );
+  if (!pedido) {
+    return (
+      <div className="confirmacion-container">
+        <div className="confirmacion-card">
+          <h1>No hay pedido para mostrar</h1>
 
-  const volverInicio = () => {
-    vaciar();
-    navigate("/");
-  };
+          <button
+            className="confirmacion-btn"
+            onClick={() => navigate("/")}
+          >
+            Volver al inicio
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="confirmacion-container">
       <div className="confirmacion-card">
-        <h1>🎉 ¡Pedido confirmado!</h1>
+        <h1>¡Pedido confirmado!</h1>
+
+        <h3>Pedido #{pedido.numero}</h3>
 
         <p>
-          Hemos recibido tu pedido correctamente.
+          <strong>Retira:</strong> {pedido.nombre}
         </p>
 
         <p>
-          Te enviaremos la confirmación al correo ingresado.
+          <strong>Email:</strong> {pedido.email}
         </p>
 
-        <h3>Pedido #{numeroPedido}</h3>
+        <p>
+          <strong>Fecha:</strong> {pedido.fecha}
+        </p>
 
-        <hr />
-
-        <h2>Resumen</h2>
-
-        {carrito.map((item) => (
-          <div key={item.clave}>
-            <strong>{item.nombre}</strong>
-
-            <p>
-              {item.cantidad} x ${item.precio}
-            </p>
-          </div>
-        ))}
+        <p>
+          <strong>Horario:</strong> {pedido.horario}
+        </p>
 
         <h2>
-          Total: ${total.toLocaleString("es-AR")}
+          Total: $
+          {pedido.total.toLocaleString("es-AR")}
         </h2>
 
         <button
           className="confirmacion-btn"
-          onClick={volverInicio}
+          onClick={() => navigate("/")}
         >
           Volver al inicio
         </button>
