@@ -8,7 +8,9 @@ export default function Footer() {
         <Link to="/" className="footer__logo">
           Delicias
         </Link>
-
+        <Link to="/quienes-somos">
+            ¿Quiénes somos?
+          </Link>
         <p className="footer__info">San Luis - Argentina</p>
 
         <div className="footer__redes">

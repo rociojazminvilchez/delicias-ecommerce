@@ -57,3 +57,19 @@
     text-align: center;
   }
 }
+
+
+.navbar__links {
+  display: flex;
+  gap: 24px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.navbar__links a {
+  text-decoration: none;
+}
+
+.navbar__links a:hover {
+  color: var(--rosa);
+}
