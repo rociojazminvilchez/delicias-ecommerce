@@ -9,7 +9,9 @@ export default function Footer() {
           Delicias
         </Link>
 
-        <p className="footer__info">San Luis - Argentina</p>
+      <Link to="/quienes-somos" className="footer__link">
+       ¿Quiénes somos?
+      </Link>
 
         <div className="footer__redes">
           <a
@@ -40,6 +42,7 @@ export default function Footer() {
           </a>
         </div>
       </div>
+       <p className="footer__ubicacion">San Luis - Argentina</p>
     </footer>
   );
 }

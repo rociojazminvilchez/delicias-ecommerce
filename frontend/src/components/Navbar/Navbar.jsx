@@ -25,6 +25,9 @@ export default function Navbar() {
               {cat.nombre}
             </Link>
           ))}
+          <Link to="/como-comprar">
+            ¿Cómo comprar?
+          </Link>
         </nav>
 
         <div className="navbar__acciones">
