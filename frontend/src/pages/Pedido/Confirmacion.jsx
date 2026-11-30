@@ -1,23 +1,56 @@
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./Confirmacion.css";
 
 export default function Confirmacion() {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const pedido = location.state?.pedido;
+
+  if (!pedido) {
+    return (
+      <div className="confirmacion-container">
+        <div className="confirmacion-card">
+          <h1>No hay pedido para mostrar</h1>
+
+          <button
+            className="confirmacion-btn"
+            onClick={() => navigate("/")}
+          >
+            Volver al inicio
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="confirmacion-container">
       <div className="confirmacion-card">
         <h1>¡Pedido confirmado!</h1>
 
+        <h3>Pedido #{pedido.numero}</h3>
+
         <p>
-          Hemos recibido tu pedido correctamente.
+          <strong>Retira:</strong> {pedido.nombre}
         </p>
 
         <p>
-          Te enviaremos una confirmación con los datos del retiro.
+          <strong>Email:</strong> {pedido.email}
         </p>
 
-        <h3>Número de pedido: #0001</h3>
+        <p>
+          <strong>Fecha:</strong> {pedido.fecha}
+        </p>
+
+        <p>
+          <strong>Horario:</strong> {pedido.horario}
+        </p>
+
+        <h2>
+          Total: $
+          {pedido.total.toLocaleString("es-AR")}
+        </h2>
 
         <button
           className="confirmacion-btn"
