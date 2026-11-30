@@ -49,7 +49,7 @@ export default function ComoComprar() {
       </ol>
 
       <p className="como-comprar__cierre">
-        Ahora solo queda esperar el día elegido y disfrutar de tus delicias favoritas.
+       Tu próxima delicia está a unos pocos clics de distancia.
       </p>
 
       <Link to="/catalogo" className="como-comprar__boton">
