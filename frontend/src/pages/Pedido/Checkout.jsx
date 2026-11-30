@@ -1,22 +1,10 @@
 import { useNavigate } from "react-router-dom";
+import { useCarrito } from "../../context/CarritoContext";
 import "./Checkout.css";
 
 export default function Checkout() {
   const navigate = useNavigate();
-  const carrito = [
-    {
-      id: 1,
-      nombre: "Torta de chocolate",
-      precio: 24000,
-      cantidad: 1,
-      variante: "12 porciones",
-    },
-  ];
-
-  const total = carrito.reduce(
-    (acum, item) => acum + item.precio * item.cantidad,
-    0
-  );
+  const { carrito, total } = useCarrito();
 
   return (
     <div className="checkout-container">
@@ -25,14 +13,22 @@ export default function Checkout() {
       <section className="checkout-card">
         <h2>Resumen del pedido</h2>
 
-        {carrito.map((item) => (
-          <div key={item.id}>
-            <h3>{item.nombre}</h3>
-            <p>Variante: {item.variante}</p>
-            <p>Cantidad: {item.cantidad}</p>
-            <p>Precio: ${item.precio}</p>
-          </div>
-        ))}
+        {carrito.length === 0 ? (
+          <p>No hay productos en el carrito.</p>
+        ) : (
+          carrito.map((item) => (
+            <div key={item.clave}>
+              <h3>{item.nombre}</h3>
+              <p>Variante: {item.variante}</p>
+              <p>Cantidad: {item.cantidad}</p>
+              <p>Precio: ${item.precio}</p>
+
+              {item.nota && (
+                <p>Mensaje: {item.nota}</p>
+              )}
+            </div>
+          ))
+        )}
 
         <h3>Total: ${total}</h3>
       </section>
@@ -41,15 +37,15 @@ export default function Checkout() {
         <h2>Datos de retiro</h2>
 
         <p>
-          <strong>Fecha:</strong> 10/12/2026
+          <strong>Fecha:</strong> Pendiente
         </p>
 
         <p>
-          <strong>Horario:</strong> 10:00 - 11:00
+          <strong>Horario:</strong> Pendiente
         </p>
 
         <p>
-          <strong>Retira:</strong> Ana Pérez
+          <strong>Retira:</strong> Pendiente
         </p>
       </section>
 
@@ -78,6 +74,7 @@ export default function Checkout() {
 
       <button
         className="checkout-btn"
+        disabled={carrito.length === 0}
         onClick={() => navigate("/confirmacion")}
       >
         Confirmar pedido

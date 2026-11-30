@@ -1,8 +1,15 @@
 import { useNavigate } from "react-router-dom";
+import { useCarrito } from "../../context/CarritoContext";
 import "./Confirmacion.css";
 
 export default function Confirmacion() {
   const navigate = useNavigate();
+  const { vaciar } = useCarrito();
+
+  function volverInicio() {
+    vaciar();
+    navigate("/");
+  }
 
   return (
     <div className="confirmacion-container">
@@ -21,7 +28,7 @@ export default function Confirmacion() {
 
         <button
           className="confirmacion-btn"
-          onClick={() => navigate("/")}
+          onClick={volverInicio}
         >
           Volver al inicio
         </button>
