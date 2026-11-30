@@ -59,13 +59,11 @@ export default function Home() {
         </div>
       </section>
 
-      {/* 4. Banner de retiro */}
+      {/* 4. Banner mensaje */}
       <section className="banner">
         <div className="banner__texto">
-          <h2>Elegí el día y la hora de retiro.</h2>
-          <Link to="/retiro" className="boton boton--rosa">
-            Reservar mi retiro
-          </Link>
+          <h2>Tu próxima delicia está a unos pocos clics de distancia.</h2>
+         
         </div>
         <div className="banner__imagen">
         <img
