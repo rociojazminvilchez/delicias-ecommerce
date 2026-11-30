@@ -55,4 +55,28 @@ export default function QuienesSomos() {
         Sabemos que no todas las personas pueden comer lo mismo, así que
         también elaboramos opciones sin lácteos y sin azúcar refinada, con
         aceite de oliva, chocolate de entre 55% y 70% y frutos secos, sin
-        resignar calidad ni
+        resignar calidad ni sabor.
+      </p>
+
+      <h2>Pedí a tu medida, retirá sin filas</h2>
+      <p>
+        Como trabajamos con tiempos de elaboración largos, te proponemos
+        reservar con anticipación. Elegís los productos, el día y la franja
+        horaria que mejor te quede, y pasás a retirarlos sin hacer cola.
+      </p>
+
+      <div className="quienes__info">
+        <p>
+          <strong>Horario:</strong> lunes a sábado de 8 a 20 hs
+        </p>
+        <p>
+          <strong>Ciudad:</strong> San Luis
+        </p>
+      </div>
+
+      <Link to="/catalogo" className="quienes__boton">
+        Ver nuestros productos
+      </Link>
+    </section>
+  );
+}
