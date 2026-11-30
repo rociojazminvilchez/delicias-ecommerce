@@ -57,3 +57,21 @@
     text-align: center;
   }
 }
+
+.footer__link {
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.footer__link:hover {
+  color: var(--rosa);
+}
+
+.footer__ubicacion {
+  margin: 0;
+  padding: 0 16px 16px;
+  text-align: center;
+  font-size: 13px;
+}
+
