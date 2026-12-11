@@ -1,24 +1,67 @@
-
 # Delicias E-commerce
-- Desarrollar una plataforma e-commerce fullstack que 
-permita a los clientes comprar anticipadamente seleccionando la fecha y franja 
-horaria exacta de retiro (en 1 minuto y sin hacer filas), y brinde al encargado de 
-Delicias un Panel de Administración con Dashboard para controlar los cupos de 
-horneado, planificar la producción diaria y agilizar la entrega en mostrador. 
 
-# Integrantes:
-- Guglielmino Camila
-- Ledesma Vanesa
-- Raffin Ayelén
-- Vilchez Rocio
+Plataforma e-commerce fullstack que permite a los clientes realizar compras anticipadas seleccionando fecha y franja horaria de retiro, facilitando la organización de la producción y la gestión de pedidos mediante un panel de administración.
 
-# Tecnologías:
+## Integrantes
+
+- Camila Guglielmino
+- Vanesa Ledesma
+- Ayelén Raffin
+- Rocío Vilchez
+
+## Tecnologías
+
 - React
 - Vite
 - Node.js
-- MySQL
+- PostgreSQL *(en desarrollo)*
+- LocalStorage *(utilizado temporalmente para pruebas de autenticación y pedidos)*
 
-# Estructura:
+## Estructura del proyecto
+
+```text
 delicias-ecommerce/
 ├── frontend/
-└── backend/
+├── backend/
+├── database/
+│   └── delicias.sql
+└── README.md
+```
+
+## Instalación
+
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### Backend
+
+```bash
+cd backend
+npm install
+npm start
+```
+
+## Acceso de prueba
+
+Usuario:
+
+```text
+admin@delicias.com
+```
+
+Contraseña:
+
+```text
+admin123
+```
+
+## Importante
+
+La autenticación actual es temporal y fue implementada para pruebas y evaluación del sistema.
+
+En futuras versiones será reemplazada por autenticación conectada a PostgreSQL.
