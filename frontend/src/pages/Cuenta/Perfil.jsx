@@ -1,6 +1,10 @@
 import "./Perfil.css";
 
 export default function Perfil() {
+  const usuario = JSON.parse(
+    localStorage.getItem("usuario")
+  );
+
   return (
     <div className="perfil-container">
       <div className="perfil-card">
@@ -9,17 +13,18 @@ export default function Perfil() {
         <form className="perfil-form">
           <input
             type="text"
-            defaultValue="Camila Guglielmino"
+            defaultValue={usuario?.nombre || ""}
           />
 
           <input
             type="email"
-            defaultValue="camila@email.com"
+            defaultValue={usuario?.email || ""}
           />
 
           <input
-            type="tel"
-            defaultValue="2664000000"
+            type="text"
+            defaultValue={usuario?.rol || ""}
+            disabled
           />
 
           <button

@@ -21,10 +21,6 @@
   text-decoration: none;
 }
 
-.footer__info {
-  margin: 0;
-  font-size: 13px;
-}
 
 .footer__redes {
   display: flex;
@@ -58,11 +54,7 @@
   }
 }
 
-.footer__link {
-  font-size: 14px;
-  font-weight: 700;
-  text-decoration: none;
-}
+
 
 .footer__link:hover {
   color: var(--rosa);
@@ -75,3 +67,19 @@
   font-size: 13px;
 }
 
+.footer__info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.footer__texto {
+  margin: 0;
+  font-size: 13px;
+}
+
+.footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
