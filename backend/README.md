@@ -15,7 +15,7 @@ Cada integrante usa su propia base de datos local.
    psql -U postgres -d delicias -f database/panaderia.sql
    ```
 
-   Si falla en la línea `\restrict`, hay que actualizar PostgreSQL (o `psql`).
+   El script crea las tablas y carga datos de prueba: los productos del catálogo, franjas de retiro para los próximos 14 días y un administrador (`admin@delicias.com` / `admin123`).
 
 3. Dentro de `backend/`, copiar `.env.example` con el nombre `.env` y completar los datos propios. El `.env` no se sube al repositorio.
 4. Instalar las dependencias y probar la conexión:
@@ -29,6 +29,18 @@ Cada integrante usa su propia base de datos local.
    Si todo está bien, aparece `Conexión exitosa a PostgreSQL`.
 
 El comando de prueba se corre desde `backend/`, porque el `.env` se busca en la carpeta actual.
+
+## Cuando cambia `panaderia.sql`
+
+El script se importa sobre una base vacía. Para actualizar una base que ya existe, se borra y se vuelve a crear (se pierde lo cargado a mano):
+
+```bash
+psql -U postgres -c "DROP DATABASE IF EXISTS delicias"
+psql -U postgres -c "CREATE DATABASE delicias"
+psql -U postgres -d delicias -f database/panaderia.sql
+```
+
+Si `DROP DATABASE` dice que la base está siendo utilizada, hay que cerrar las conexiones abiertas (por ejemplo, pgAdmin) y repetir.
 
 ## Uso de la conexión
 
