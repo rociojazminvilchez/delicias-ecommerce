@@ -30,16 +30,6 @@ CREATE TABLE usuario (
     fecha_alta     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
--- Enlaces temporales para "¿Olvidaste tu contraseña?"
-CREATE TABLE recuperacion_password (
-    id_recuperacion  SERIAL PRIMARY KEY,
-    id_usuario       INTEGER      NOT NULL REFERENCES usuario(id_usuario) ON DELETE CASCADE,
-    token_hash       VARCHAR(255) NOT NULL UNIQUE,
-    expira           TIMESTAMP    NOT NULL,
-    usado            BOOLEAN      NOT NULL DEFAULT FALSE,
-    fecha_creacion   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
-);
-
 
 -- ---------------------------------------------------------------------
 -- Catálogo
@@ -93,24 +83,6 @@ CREATE TABLE stock_diario (
 -- ---------------------------------------------------------------------
 -- Retiro
 -- ---------------------------------------------------------------------
--- Horarios habituales por día de la semana; el backend genera las franjas a partir de acá
-CREATE TABLE horario_retiro (
-    id_horario   SERIAL PRIMARY KEY,
-    dia_semana   SMALLINT NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),   -- 0 = domingo ... 6 = sábado
-    hora_desde   TIME     NOT NULL,
-    hora_hasta   TIME     NOT NULL,
-    cupo_maximo  INTEGER  NOT NULL CHECK (cupo_maximo > 0),
-    activo       BOOLEAN  NOT NULL DEFAULT TRUE,
-    UNIQUE (dia_semana, hora_desde),
-    CHECK (hora_hasta > hora_desde)
-);
-
--- Días sin retiro (feriados, vacaciones)
-CREATE TABLE dia_cerrado (
-    fecha    DATE PRIMARY KEY,
-    motivo   VARCHAR(120)
-);
-
 -- Franjas concretas de cada fecha, con su cupo (cupo_maximo = 0 cierra la franja)
 CREATE TABLE franja_retiro (
     id_franja      SERIAL PRIMARY KEY,
@@ -297,27 +269,18 @@ FROM (VALUES
 ) AS v (producto, nombre, precio)
 JOIN producto pr ON pr.nombre = v.producto;
 
--- Horarios de lunes a sábado, los mismos que ofrece la pantalla de Retiro
-INSERT INTO horario_retiro (dia_semana, hora_desde, hora_hasta, cupo_maximo)
-SELECT d, h.desde, h.hasta, 10
-FROM generate_series(1, 6) AS d
+-- Franjas de ejemplo para los próximos 14 días a partir del día en que se importa el script:
+-- de lunes a sábado, con los mismos horarios que ofrece la pantalla de Retiro y 10 lugares cada una
+INSERT INTO franja_retiro (fecha, hora_desde, hora_hasta, cupo_maximo)
+SELECT d::date, h.desde, h.hasta, 10
+FROM generate_series(CURRENT_DATE, CURRENT_DATE + 13, INTERVAL '1 day') AS d
 CROSS JOIN (VALUES
     (TIME '09:00', TIME '10:00'),
     (TIME '10:00', TIME '11:00'),
     (TIME '11:00', TIME '12:00'),
     (TIME '16:00', TIME '17:00'),
     (TIME '17:00', TIME '18:00')
-) AS h (desde, hasta);
-
-INSERT INTO dia_cerrado (fecha, motivo) VALUES
-    ('2026-12-25', 'Navidad'),
-    ('2027-01-01', 'Año Nuevo');
-
--- Franjas para los próximos 14 días a partir del día en que se importa el script
-INSERT INTO franja_retiro (fecha, hora_desde, hora_hasta, cupo_maximo)
-SELECT d::date, h.hora_desde, h.hora_hasta, h.cupo_maximo
-FROM generate_series(CURRENT_DATE, CURRENT_DATE + 13, INTERVAL '1 day') AS d
-JOIN horario_retiro h ON h.dia_semana = EXTRACT(DOW FROM d) AND h.activo
-WHERE NOT EXISTS (SELECT 1 FROM dia_cerrado dc WHERE dc.fecha = d::date);
+) AS h (desde, hasta)
+WHERE EXTRACT(DOW FROM d) BETWEEN 1 AND 6;   -- 0 = domingo
 
 COMMIT;
