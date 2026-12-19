@@ -26,7 +26,6 @@ CREATE TABLE usuario (
     email          VARCHAR(120) NOT NULL UNIQUE,
     password_hash  VARCHAR(255) NOT NULL,
     rol            VARCHAR(10)  NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'admin')),
-    activo         BOOLEAN      NOT NULL DEFAULT TRUE,
     fecha_alta     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -48,7 +47,6 @@ CREATE TABLE producto (
     descripcion         TEXT,
     precio              NUMERIC(10,2) NOT NULL CHECK (precio >= 0),
     imagen_url          VARCHAR(255),
-    activo              BOOLEAN       NOT NULL DEFAULT TRUE,
     anticipacion_horas  INTEGER       NOT NULL DEFAULT 24 CHECK (anticipacion_horas >= 0),
     ingredientes        TEXT,
     alergenos           TEXT,
@@ -64,7 +62,6 @@ CREATE TABLE producto_variante (
     id_producto   INTEGER       NOT NULL REFERENCES producto(id_producto),
     nombre        VARCHAR(50)   NOT NULL,
     precio        NUMERIC(10,2) NOT NULL CHECK (precio >= 0),
-    activo        BOOLEAN       NOT NULL DEFAULT TRUE,
     UNIQUE (id_producto, nombre),
     UNIQUE (id_variante, id_producto)   -- permite exigir que la variante sea del mismo producto
 );
