@@ -1,961 +1,323 @@
+-- =====================================================================
+-- Delicias - Base de datos (PostgreSQL)
 --
--- PostgreSQL database dump
---
+-- Crea todas las tablas y carga datos iniciales de prueba.
+-- Se importa sobre una base vacía:
+--   psql -U postgres -d delicias -f database/panaderia.sql
+-- =====================================================================
 
-\restrict jgP22FcGTuMZ2F52yN0iGQCzmOjNxilwTAZQGMmA3ZFM1JilFgBBR153pMhEPLi
-
--- Dumped from database version 18.7
--- Dumped by pg_dump version 18.7
-
--- Started on 2026-12-15 19:58:36
-
-SET statement_timeout = 0;
-SET lock_timeout = 0;
-SET idle_in_transaction_session_timeout = 0;
-SET transaction_timeout = 0;
 SET client_encoding = 'UTF8';
-SET standard_conforming_strings = on;
-SELECT pg_catalog.set_config('search_path', '', false);
-SET check_function_bodies = false;
-SET xmloption = content;
-SET client_min_messages = warning;
-SET row_security = off;
 
-SET default_tablespace = '';
+BEGIN;
 
-SET default_table_access_method = heap;
+CREATE EXTENSION IF NOT EXISTS pgcrypto;  -- crypt() y gen_salt() para las contraseñas
 
---
--- TOC entry 230 (class 1259 OID 16478)
--- Name: carrito; Type: TABLE; Schema: public; Owner: postgres
---
 
-CREATE TABLE public.carrito (
-    id_carrito integer NOT NULL,
-    id_cliente integer NOT NULL,
-    fecha_retiro date NOT NULL,
-    fecha_creacion timestamp without time zone DEFAULT now() NOT NULL,
-    estado character varying(15) DEFAULT 'abierto'::character varying NOT NULL,
-    CONSTRAINT carrito_estado_check CHECK (((estado)::text = ANY ((ARRAY['abierto'::character varying, 'convertido'::character varying, 'abandonado'::character varying])::text[])))
+-- ---------------------------------------------------------------------
+-- Usuarios: clientes y administradores comparten tabla (columna rol)
+-- password_hash guarda un hash bcrypt: se puede generar con crypt() en SQL
+-- o con la librería bcrypt en Node; los dos formatos son compatibles.
+-- ---------------------------------------------------------------------
+CREATE TABLE usuario (
+    id_usuario     SERIAL PRIMARY KEY,
+    nombre         VARCHAR(80)  NOT NULL,
+    apellido       VARCHAR(80)  NOT NULL,
+    telefono       VARCHAR(20),
+    email          VARCHAR(120) NOT NULL UNIQUE,
+    password_hash  VARCHAR(255) NOT NULL,
+    rol            VARCHAR(10)  NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'admin')),
+    activo         BOOLEAN      NOT NULL DEFAULT TRUE,
+    fecha_alta     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Enlaces temporales para "¿Olvidaste tu contraseña?"
+CREATE TABLE recuperacion_password (
+    id_recuperacion  SERIAL PRIMARY KEY,
+    id_usuario       INTEGER      NOT NULL REFERENCES usuario(id_usuario) ON DELETE CASCADE,
+    token_hash       VARCHAR(255) NOT NULL UNIQUE,
+    expira           TIMESTAMP    NOT NULL,
+    usado            BOOLEAN      NOT NULL DEFAULT FALSE,
+    fecha_creacion   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 
-ALTER TABLE public.carrito OWNER TO postgres;
+-- ---------------------------------------------------------------------
+-- Catálogo
+-- ---------------------------------------------------------------------
+CREATE TABLE categoria (
+    id_categoria   SERIAL PRIMARY KEY,
+    nombre         VARCHAR(60) NOT NULL UNIQUE,
+    slug           VARCHAR(60) NOT NULL UNIQUE   -- el valor que usa el frontend: /catalogo?categoria=pasteleria
+);
 
---
--- TOC entry 229 (class 1259 OID 16477)
--- Name: carrito_id_carrito_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
+-- precio es el precio base ("desde"); los precios por tamaño van en producto_variante
+CREATE TABLE producto (
+    id_producto         SERIAL PRIMARY KEY,
+    id_categoria        INTEGER       NOT NULL REFERENCES categoria(id_categoria),
+    nombre              VARCHAR(100)  NOT NULL,
+    descripcion         TEXT,
+    precio              NUMERIC(10,2) NOT NULL CHECK (precio >= 0),
+    imagen_url          VARCHAR(255),
+    activo              BOOLEAN       NOT NULL DEFAULT TRUE,
+    anticipacion_horas  INTEGER       NOT NULL DEFAULT 24 CHECK (anticipacion_horas >= 0),
+    ingredientes        TEXT,
+    alergenos           TEXT,
+    sin_lacteos         BOOLEAN       NOT NULL DEFAULT FALSE,
+    sin_azucar_refinada BOOLEAN       NOT NULL DEFAULT FALSE,
+    sin_tacc            BOOLEAN       NOT NULL DEFAULT FALSE,
+    destacado           BOOLEAN       NOT NULL DEFAULT FALSE   -- favoritos del Home
+);
 
-CREATE SEQUENCE public.carrito_id_carrito_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
+-- Tamaños o presentaciones, cada una con su precio
+CREATE TABLE producto_variante (
+    id_variante   SERIAL PRIMARY KEY,
+    id_producto   INTEGER       NOT NULL REFERENCES producto(id_producto),
+    nombre        VARCHAR(50)   NOT NULL,
+    precio        NUMERIC(10,2) NOT NULL CHECK (precio >= 0),
+    activo        BOOLEAN       NOT NULL DEFAULT TRUE,
+    UNIQUE (id_producto, nombre),
+    UNIQUE (id_variante, id_producto)   -- permite exigir que la variante sea del mismo producto
+);
 
-
-ALTER SEQUENCE public.carrito_id_carrito_seq OWNER TO postgres;
-
---
--- TOC entry 5153 (class 0 OID 0)
--- Dependencies: 229
--- Name: carrito_id_carrito_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.carrito_id_carrito_seq OWNED BY public.carrito.id_carrito;
-
-
---
--- TOC entry 231 (class 1259 OID 16497)
--- Name: carrito_item; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.carrito_item (
-    id_carrito integer NOT NULL,
-    id_producto integer NOT NULL,
-    cantidad integer NOT NULL,
-    CONSTRAINT carrito_item_cantidad_check CHECK ((cantidad > 0))
+CREATE TABLE stock_diario (
+    id_stock             SERIAL PRIMARY KEY,
+    id_producto          INTEGER NOT NULL REFERENCES producto(id_producto),
+    fecha                DATE    NOT NULL,
+    cantidad_inicial     INTEGER NOT NULL CHECK (cantidad_inicial >= 0),
+    cantidad_disponible  INTEGER NOT NULL CHECK (cantidad_disponible >= 0),
+    UNIQUE (id_producto, fecha),
+    CHECK (cantidad_disponible <= cantidad_inicial)
 );
 
 
-ALTER TABLE public.carrito_item OWNER TO postgres;
+-- ---------------------------------------------------------------------
+-- Retiro
+-- ---------------------------------------------------------------------
+-- Horarios habituales por día de la semana; el backend genera las franjas a partir de acá
+CREATE TABLE horario_retiro (
+    id_horario   SERIAL PRIMARY KEY,
+    dia_semana   SMALLINT NOT NULL CHECK (dia_semana BETWEEN 0 AND 6),   -- 0 = domingo ... 6 = sábado
+    hora_desde   TIME     NOT NULL,
+    hora_hasta   TIME     NOT NULL,
+    cupo_maximo  INTEGER  NOT NULL CHECK (cupo_maximo > 0),
+    activo       BOOLEAN  NOT NULL DEFAULT TRUE,
+    UNIQUE (dia_semana, hora_desde),
+    CHECK (hora_hasta > hora_desde)
+);
 
---
--- TOC entry 222 (class 1259 OID 16405)
--- Name: categoria; Type: TABLE; Schema: public; Owner: postgres
---
+-- Días sin retiro (feriados, vacaciones)
+CREATE TABLE dia_cerrado (
+    fecha    DATE PRIMARY KEY,
+    motivo   VARCHAR(120)
+);
 
-CREATE TABLE public.categoria (
-    id_categoria integer NOT NULL,
-    nombre character varying(60) NOT NULL
+-- Franjas concretas de cada fecha, con su cupo (cupo_maximo = 0 cierra la franja)
+CREATE TABLE franja_retiro (
+    id_franja      SERIAL PRIMARY KEY,
+    fecha          DATE    NOT NULL,
+    hora_desde     TIME    NOT NULL,
+    hora_hasta     TIME    NOT NULL,
+    cupo_maximo    INTEGER NOT NULL CHECK (cupo_maximo >= 0),
+    cupo_ocupado   INTEGER NOT NULL DEFAULT 0 CHECK (cupo_ocupado >= 0),
+    UNIQUE (fecha, hora_desde),
+    CHECK (hora_hasta > hora_desde),
+    CHECK (cupo_ocupado <= cupo_maximo)
 );
 
 
-ALTER TABLE public.categoria OWNER TO postgres;
+-- ---------------------------------------------------------------------
+-- Carrito guardado en el servidor
+-- (hoy el frontend guarda el carrito en el navegador; el equipo decide si se usa)
+-- ---------------------------------------------------------------------
+CREATE TABLE carrito (
+    id_carrito      SERIAL PRIMARY KEY,
+    id_usuario      INTEGER REFERENCES usuario(id_usuario),
+    fecha_retiro    DATE,
+    fecha_creacion  TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    estado          VARCHAR(15) NOT NULL DEFAULT 'activo'
+                    CHECK (estado IN ('activo', 'convertido', 'abandonado'))
+);
 
---
--- TOC entry 221 (class 1259 OID 16404)
--- Name: categoria_id_categoria_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
+CREATE TABLE carrito_item (
+    id_item      SERIAL PRIMARY KEY,
+    id_carrito   INTEGER NOT NULL REFERENCES carrito(id_carrito) ON DELETE CASCADE,
+    id_producto  INTEGER NOT NULL REFERENCES producto(id_producto),
+    id_variante  INTEGER,
+    nota         VARCHAR(80),            -- mensaje para la torta
+    cantidad     INTEGER NOT NULL CHECK (cantidad > 0),
+    FOREIGN KEY (id_variante, id_producto) REFERENCES producto_variante (id_variante, id_producto)
+);
 
-CREATE SEQUENCE public.categoria_id_categoria_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.categoria_id_categoria_seq OWNER TO postgres;
-
---
--- TOC entry 5154 (class 0 OID 0)
--- Dependencies: 221
--- Name: categoria_id_categoria_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.categoria_id_categoria_seq OWNED BY public.categoria.id_categoria;
+-- Mismo producto + tamaño + nota = una sola línea (se suma la cantidad)
+CREATE UNIQUE INDEX uq_carrito_item
+    ON carrito_item (id_carrito, id_producto, COALESCE(id_variante, 0), COALESCE(nota, ''));
 
 
---
--- TOC entry 220 (class 1259 OID 16390)
--- Name: cliente; Type: TABLE; Schema: public; Owner: postgres
---
+-- ---------------------------------------------------------------------
+-- Ventas
+-- ---------------------------------------------------------------------
+CREATE TABLE venta (
+    id_venta            SERIAL PRIMARY KEY,
+    id_usuario          INTEGER REFERENCES usuario(id_usuario),   -- NULL = compra como invitado
+    id_franja           INTEGER NOT NULL REFERENCES franja_retiro(id_franja),
+    fecha_venta         TIMESTAMP     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    total               NUMERIC(10,2) NOT NULL CHECK (total >= 0),
+    codigo_retiro       VARCHAR(8)    NOT NULL UNIQUE,
+    estado              VARCHAR(15)   NOT NULL DEFAULT 'pendiente'
+                        CHECK (estado IN ('pendiente', 'confirmado', 'preparado', 'entregado', 'cancelado')),
+    nombre_contacto     VARCHAR(160),
+    telefono_contacto   VARCHAR(20),
+    email_contacto      VARCHAR(120),
+    motivo_cancelacion  VARCHAR(255),
+    -- un invitado tiene que dejar al menos nombre y teléfono
+    CHECK (id_usuario IS NOT NULL OR (nombre_contacto IS NOT NULL AND telefono_contacto IS NOT NULL))
+);
 
-CREATE TABLE public.cliente (
-    id_cliente integer NOT NULL,
-    nombre character varying(80) NOT NULL,
-    apellido character varying(80) NOT NULL,
-    telefono character varying(20) NOT NULL,
-    email character varying(120),
-    fecha_alta timestamp without time zone DEFAULT now() NOT NULL
+-- precio_unitario guarda el precio al momento de la compra
+CREATE TABLE venta_item (
+    id_item          SERIAL PRIMARY KEY,
+    id_venta         INTEGER NOT NULL REFERENCES venta(id_venta) ON DELETE CASCADE,
+    id_producto      INTEGER NOT NULL REFERENCES producto(id_producto),
+    id_variante      INTEGER,
+    nota             VARCHAR(80),
+    cantidad         INTEGER       NOT NULL CHECK (cantidad > 0),
+    precio_unitario  NUMERIC(10,2) NOT NULL CHECK (precio_unitario >= 0),
+    FOREIGN KEY (id_variante, id_producto) REFERENCES producto_variante (id_variante, id_producto)
+);
+
+-- Cada cambio de estado de una venta, para el panel de administración
+CREATE TABLE venta_estado_historial (
+    id_historial  SERIAL PRIMARY KEY,
+    id_venta      INTEGER     NOT NULL REFERENCES venta(id_venta) ON DELETE CASCADE,
+    estado        VARCHAR(15) NOT NULL
+                  CHECK (estado IN ('pendiente', 'confirmado', 'preparado', 'entregado', 'cancelado')),
+    id_usuario    INTEGER REFERENCES usuario(id_usuario),   -- quién hizo el cambio
+    fecha         TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    comentario    VARCHAR(255)
+);
+
+CREATE TABLE pago (
+    id_pago             SERIAL PRIMARY KEY,
+    id_venta            INTEGER       NOT NULL REFERENCES venta(id_venta),
+    monto               NUMERIC(10,2) NOT NULL CHECK (monto >= 0),
+    metodo              VARCHAR(20)   NOT NULL,   -- ej: 'transferencia', 'efectivo', 'mercadopago'
+    estado              VARCHAR(15)   NOT NULL DEFAULT 'pendiente'
+                        CHECK (estado IN ('pendiente', 'pagado', 'rechazado')),
+    fecha_pago          TIMESTAMP,
+    referencia_externa  VARCHAR(100)
+);
+
+-- destino es un teléfono (whatsapp, sms) o un email, según el canal
+CREATE TABLE notificacion (
+    id_notificacion  SERIAL PRIMARY KEY,
+    id_venta         INTEGER      NOT NULL REFERENCES venta(id_venta),
+    canal            VARCHAR(10)  NOT NULL CHECK (canal IN ('whatsapp', 'sms', 'email')),
+    destino          VARCHAR(120) NOT NULL,
+    mensaje          TEXT         NOT NULL,
+    estado_envio     VARCHAR(10)  NOT NULL DEFAULT 'pendiente'
+                     CHECK (estado_envio IN ('pendiente', 'enviado', 'fallido')),
+    fecha_envio      TIMESTAMP
 );
 
 
-ALTER TABLE public.cliente OWNER TO postgres;
-
---
--- TOC entry 219 (class 1259 OID 16389)
--- Name: cliente_id_cliente_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.cliente_id_cliente_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.cliente_id_cliente_seq OWNER TO postgres;
-
---
--- TOC entry 5155 (class 0 OID 0)
--- Dependencies: 219
--- Name: cliente_id_cliente_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.cliente_id_cliente_seq OWNED BY public.cliente.id_cliente;
-
-
---
--- TOC entry 228 (class 1259 OID 16459)
--- Name: franja_retiro; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.franja_retiro (
-    id_franja integer NOT NULL,
-    fecha date NOT NULL,
-    hora_desde time without time zone NOT NULL,
-    hora_hasta time without time zone NOT NULL,
-    cupo_maximo integer NOT NULL,
-    cupo_ocupado integer DEFAULT 0 NOT NULL,
-    CONSTRAINT franja_retiro_check CHECK ((hora_hasta > hora_desde)),
-    CONSTRAINT franja_retiro_check1 CHECK (((cupo_ocupado >= 0) AND (cupo_ocupado <= cupo_maximo))),
-    CONSTRAINT franja_retiro_cupo_maximo_check CHECK ((cupo_maximo > 0))
-);
-
-
-ALTER TABLE public.franja_retiro OWNER TO postgres;
-
---
--- TOC entry 227 (class 1259 OID 16458)
--- Name: franja_retiro_id_franja_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.franja_retiro_id_franja_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.franja_retiro_id_franja_seq OWNER TO postgres;
-
---
--- TOC entry 5156 (class 0 OID 0)
--- Dependencies: 227
--- Name: franja_retiro_id_franja_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.franja_retiro_id_franja_seq OWNED BY public.franja_retiro.id_franja;
-
-
---
--- TOC entry 238 (class 1259 OID 16587)
--- Name: notificacion; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.notificacion (
-    id_notificacion integer NOT NULL,
-    id_venta integer NOT NULL,
-    telefono_destino character varying(20) NOT NULL,
-    canal character varying(10) NOT NULL,
-    mensaje text NOT NULL,
-    estado_envio character varying(10) DEFAULT 'pendiente'::character varying NOT NULL,
-    fecha_envio timestamp without time zone,
-    CONSTRAINT notificacion_canal_check CHECK (((canal)::text = ANY ((ARRAY['whatsapp'::character varying, 'sms'::character varying])::text[]))),
-    CONSTRAINT notificacion_estado_envio_check CHECK (((estado_envio)::text = ANY ((ARRAY['pendiente'::character varying, 'enviado'::character varying, 'fallido'::character varying])::text[])))
-);
-
-
-ALTER TABLE public.notificacion OWNER TO postgres;
-
---
--- TOC entry 237 (class 1259 OID 16586)
--- Name: notificacion_id_notificacion_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.notificacion_id_notificacion_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.notificacion_id_notificacion_seq OWNER TO postgres;
-
---
--- TOC entry 5157 (class 0 OID 0)
--- Dependencies: 237
--- Name: notificacion_id_notificacion_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.notificacion_id_notificacion_seq OWNED BY public.notificacion.id_notificacion;
-
-
---
--- TOC entry 236 (class 1259 OID 16568)
--- Name: pago; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.pago (
-    id_pago integer NOT NULL,
-    id_venta integer NOT NULL,
-    monto numeric(10,2) NOT NULL,
-    metodo character varying(20) NOT NULL,
-    fecha_pago timestamp without time zone DEFAULT now() NOT NULL,
-    referencia_externa character varying(100),
-    CONSTRAINT pago_monto_check CHECK ((monto > (0)::numeric))
-);
-
-
-ALTER TABLE public.pago OWNER TO postgres;
-
---
--- TOC entry 235 (class 1259 OID 16567)
--- Name: pago_id_pago_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.pago_id_pago_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.pago_id_pago_seq OWNER TO postgres;
-
---
--- TOC entry 5158 (class 0 OID 0)
--- Dependencies: 235
--- Name: pago_id_pago_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.pago_id_pago_seq OWNED BY public.pago.id_pago;
-
-
---
--- TOC entry 224 (class 1259 OID 16416)
--- Name: producto; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.producto (
-    id_producto integer NOT NULL,
-    id_categoria integer NOT NULL,
-    nombre character varying(100) NOT NULL,
-    descripcion text,
-    precio numeric(10,2) NOT NULL,
-    imagen_url character varying(255),
-    activo boolean DEFAULT true NOT NULL,
-    CONSTRAINT producto_precio_check CHECK ((precio >= (0)::numeric))
-);
-
-
-ALTER TABLE public.producto OWNER TO postgres;
-
---
--- TOC entry 223 (class 1259 OID 16415)
--- Name: producto_id_producto_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.producto_id_producto_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.producto_id_producto_seq OWNER TO postgres;
-
---
--- TOC entry 5159 (class 0 OID 0)
--- Dependencies: 223
--- Name: producto_id_producto_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.producto_id_producto_seq OWNED BY public.producto.id_producto;
-
-
---
--- TOC entry 226 (class 1259 OID 16437)
--- Name: stock_diario; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.stock_diario (
-    id_stock integer NOT NULL,
-    id_producto integer NOT NULL,
-    fecha date NOT NULL,
-    cantidad_inicial integer NOT NULL,
-    cantidad_disponible integer NOT NULL,
-    CONSTRAINT stock_diario_cantidad_disponible_check CHECK ((cantidad_disponible >= 0)),
-    CONSTRAINT stock_diario_cantidad_inicial_check CHECK ((cantidad_inicial >= 0)),
-    CONSTRAINT stock_diario_check CHECK ((cantidad_disponible <= cantidad_inicial))
-);
-
-
-ALTER TABLE public.stock_diario OWNER TO postgres;
-
---
--- TOC entry 225 (class 1259 OID 16436)
--- Name: stock_diario_id_stock_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.stock_diario_id_stock_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.stock_diario_id_stock_seq OWNER TO postgres;
-
---
--- TOC entry 5160 (class 0 OID 0)
--- Dependencies: 225
--- Name: stock_diario_id_stock_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.stock_diario_id_stock_seq OWNED BY public.stock_diario.id_stock;
-
-
---
--- TOC entry 233 (class 1259 OID 16517)
--- Name: venta; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.venta (
-    id_venta integer NOT NULL,
-    id_cliente integer NOT NULL,
-    id_franja integer NOT NULL,
-    fecha_venta timestamp without time zone DEFAULT now() NOT NULL,
-    total numeric(10,2) NOT NULL,
-    codigo_retiro character varying(8) NOT NULL,
-    estado character varying(15) DEFAULT 'pagada'::character varying NOT NULL,
-    CONSTRAINT venta_estado_check CHECK (((estado)::text = ANY ((ARRAY['pagada'::character varying, 'retirada'::character varying, 'cancelada'::character varying])::text[]))),
-    CONSTRAINT venta_total_check CHECK ((total >= (0)::numeric))
-);
-
-
-ALTER TABLE public.venta OWNER TO postgres;
-
---
--- TOC entry 232 (class 1259 OID 16516)
--- Name: venta_id_venta_seq; Type: SEQUENCE; Schema: public; Owner: postgres
---
-
-CREATE SEQUENCE public.venta_id_venta_seq
-    AS integer
-    START WITH 1
-    INCREMENT BY 1
-    NO MINVALUE
-    NO MAXVALUE
-    CACHE 1;
-
-
-ALTER SEQUENCE public.venta_id_venta_seq OWNER TO postgres;
-
---
--- TOC entry 5161 (class 0 OID 0)
--- Dependencies: 232
--- Name: venta_id_venta_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: postgres
---
-
-ALTER SEQUENCE public.venta_id_venta_seq OWNED BY public.venta.id_venta;
-
-
---
--- TOC entry 234 (class 1259 OID 16546)
--- Name: venta_item; Type: TABLE; Schema: public; Owner: postgres
---
-
-CREATE TABLE public.venta_item (
-    id_venta integer NOT NULL,
-    id_producto integer NOT NULL,
-    cantidad integer NOT NULL,
-    precio_unitario numeric(10,2) NOT NULL,
-    CONSTRAINT venta_item_cantidad_check CHECK ((cantidad > 0)),
-    CONSTRAINT venta_item_precio_unitario_check CHECK ((precio_unitario >= (0)::numeric))
-);
-
-
-ALTER TABLE public.venta_item OWNER TO postgres;
-
---
--- TOC entry 4912 (class 2604 OID 16481)
--- Name: carrito id_carrito; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.carrito ALTER COLUMN id_carrito SET DEFAULT nextval('public.carrito_id_carrito_seq'::regclass);
-
-
---
--- TOC entry 4906 (class 2604 OID 16408)
--- Name: categoria id_categoria; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.categoria ALTER COLUMN id_categoria SET DEFAULT nextval('public.categoria_id_categoria_seq'::regclass);
-
-
---
--- TOC entry 4904 (class 2604 OID 16393)
--- Name: cliente id_cliente; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.cliente ALTER COLUMN id_cliente SET DEFAULT nextval('public.cliente_id_cliente_seq'::regclass);
-
-
---
--- TOC entry 4910 (class 2604 OID 16462)
--- Name: franja_retiro id_franja; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.franja_retiro ALTER COLUMN id_franja SET DEFAULT nextval('public.franja_retiro_id_franja_seq'::regclass);
-
-
---
--- TOC entry 4920 (class 2604 OID 16590)
--- Name: notificacion id_notificacion; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.notificacion ALTER COLUMN id_notificacion SET DEFAULT nextval('public.notificacion_id_notificacion_seq'::regclass);
-
-
---
--- TOC entry 4918 (class 2604 OID 16571)
--- Name: pago id_pago; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.pago ALTER COLUMN id_pago SET DEFAULT nextval('public.pago_id_pago_seq'::regclass);
-
-
---
--- TOC entry 4907 (class 2604 OID 16419)
--- Name: producto id_producto; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.producto ALTER COLUMN id_producto SET DEFAULT nextval('public.producto_id_producto_seq'::regclass);
-
-
---
--- TOC entry 4909 (class 2604 OID 16440)
--- Name: stock_diario id_stock; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.stock_diario ALTER COLUMN id_stock SET DEFAULT nextval('public.stock_diario_id_stock_seq'::regclass);
-
-
---
--- TOC entry 4915 (class 2604 OID 16520)
--- Name: venta id_venta; Type: DEFAULT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta ALTER COLUMN id_venta SET DEFAULT nextval('public.venta_id_venta_seq'::regclass);
-
-
---
--- TOC entry 5139 (class 0 OID 16478)
--- Dependencies: 230
--- Data for Name: carrito; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.carrito (id_carrito, id_cliente, fecha_retiro, fecha_creacion, estado) FROM stdin;
-\.
-
-
---
--- TOC entry 5140 (class 0 OID 16497)
--- Dependencies: 231
--- Data for Name: carrito_item; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.carrito_item (id_carrito, id_producto, cantidad) FROM stdin;
-\.
-
-
---
--- TOC entry 5131 (class 0 OID 16405)
--- Dependencies: 222
--- Data for Name: categoria; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.categoria (id_categoria, nombre) FROM stdin;
-\.
-
-
---
--- TOC entry 5129 (class 0 OID 16390)
--- Dependencies: 220
--- Data for Name: cliente; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.cliente (id_cliente, nombre, apellido, telefono, email, fecha_alta) FROM stdin;
-\.
-
-
---
--- TOC entry 5137 (class 0 OID 16459)
--- Dependencies: 228
--- Data for Name: franja_retiro; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.franja_retiro (id_franja, fecha, hora_desde, hora_hasta, cupo_maximo, cupo_ocupado) FROM stdin;
-\.
-
-
---
--- TOC entry 5147 (class 0 OID 16587)
--- Dependencies: 238
--- Data for Name: notificacion; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.notificacion (id_notificacion, id_venta, telefono_destino, canal, mensaje, estado_envio, fecha_envio) FROM stdin;
-\.
-
-
---
--- TOC entry 5145 (class 0 OID 16568)
--- Dependencies: 236
--- Data for Name: pago; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.pago (id_pago, id_venta, monto, metodo, fecha_pago, referencia_externa) FROM stdin;
-\.
-
-
---
--- TOC entry 5133 (class 0 OID 16416)
--- Dependencies: 224
--- Data for Name: producto; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.producto (id_producto, id_categoria, nombre, descripcion, precio, imagen_url, activo) FROM stdin;
-\.
-
-
---
--- TOC entry 5135 (class 0 OID 16437)
--- Dependencies: 226
--- Data for Name: stock_diario; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.stock_diario (id_stock, id_producto, fecha, cantidad_inicial, cantidad_disponible) FROM stdin;
-\.
-
-
---
--- TOC entry 5142 (class 0 OID 16517)
--- Dependencies: 233
--- Data for Name: venta; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.venta (id_venta, id_cliente, id_franja, fecha_venta, total, codigo_retiro, estado) FROM stdin;
-\.
-
-
---
--- TOC entry 5143 (class 0 OID 16546)
--- Dependencies: 234
--- Data for Name: venta_item; Type: TABLE DATA; Schema: public; Owner: postgres
---
-
-COPY public.venta_item (id_venta, id_producto, cantidad, precio_unitario) FROM stdin;
-\.
-
-
---
--- TOC entry 5162 (class 0 OID 0)
--- Dependencies: 229
--- Name: carrito_id_carrito_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.carrito_id_carrito_seq', 1, false);
-
-
---
--- TOC entry 5163 (class 0 OID 0)
--- Dependencies: 221
--- Name: categoria_id_categoria_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.categoria_id_categoria_seq', 1, false);
-
-
---
--- TOC entry 5164 (class 0 OID 0)
--- Dependencies: 219
--- Name: cliente_id_cliente_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.cliente_id_cliente_seq', 1, false);
-
-
---
--- TOC entry 5165 (class 0 OID 0)
--- Dependencies: 227
--- Name: franja_retiro_id_franja_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.franja_retiro_id_franja_seq', 1, false);
-
-
---
--- TOC entry 5166 (class 0 OID 0)
--- Dependencies: 237
--- Name: notificacion_id_notificacion_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.notificacion_id_notificacion_seq', 1, false);
-
-
---
--- TOC entry 5167 (class 0 OID 0)
--- Dependencies: 235
--- Name: pago_id_pago_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.pago_id_pago_seq', 1, false);
-
-
---
--- TOC entry 5168 (class 0 OID 0)
--- Dependencies: 223
--- Name: producto_id_producto_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.producto_id_producto_seq', 1, false);
-
-
---
--- TOC entry 5169 (class 0 OID 0)
--- Dependencies: 225
--- Name: stock_diario_id_stock_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.stock_diario_id_stock_seq', 1, false);
-
-
---
--- TOC entry 5170 (class 0 OID 0)
--- Dependencies: 232
--- Name: venta_id_venta_seq; Type: SEQUENCE SET; Schema: public; Owner: postgres
---
-
-SELECT pg_catalog.setval('public.venta_id_venta_seq', 1, false);
-
-
---
--- TOC entry 4959 (class 2606 OID 16505)
--- Name: carrito_item carrito_item_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.carrito_item
-    ADD CONSTRAINT carrito_item_pkey PRIMARY KEY (id_carrito, id_producto);
-
-
---
--- TOC entry 4957 (class 2606 OID 16491)
--- Name: carrito carrito_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.carrito
-    ADD CONSTRAINT carrito_pkey PRIMARY KEY (id_carrito);
-
-
---
--- TOC entry 4943 (class 2606 OID 16414)
--- Name: categoria categoria_nombre_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.categoria
-    ADD CONSTRAINT categoria_nombre_key UNIQUE (nombre);
-
-
---
--- TOC entry 4945 (class 2606 OID 16412)
--- Name: categoria categoria_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.categoria
-    ADD CONSTRAINT categoria_pkey PRIMARY KEY (id_categoria);
-
-
---
--- TOC entry 4939 (class 2606 OID 16401)
--- Name: cliente cliente_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.cliente
-    ADD CONSTRAINT cliente_pkey PRIMARY KEY (id_cliente);
-
-
---
--- TOC entry 4941 (class 2606 OID 16403)
--- Name: cliente cliente_telefono_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.cliente
-    ADD CONSTRAINT cliente_telefono_key UNIQUE (telefono);
-
-
---
--- TOC entry 4953 (class 2606 OID 16476)
--- Name: franja_retiro franja_retiro_fecha_hora_desde_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.franja_retiro
-    ADD CONSTRAINT franja_retiro_fecha_hora_desde_key UNIQUE (fecha, hora_desde);
-
-
---
--- TOC entry 4955 (class 2606 OID 16474)
--- Name: franja_retiro franja_retiro_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.franja_retiro
-    ADD CONSTRAINT franja_retiro_pkey PRIMARY KEY (id_franja);
-
-
---
--- TOC entry 4969 (class 2606 OID 16603)
--- Name: notificacion notificacion_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.notificacion
-    ADD CONSTRAINT notificacion_pkey PRIMARY KEY (id_notificacion);
-
-
---
--- TOC entry 4967 (class 2606 OID 16580)
--- Name: pago pago_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.pago
-    ADD CONSTRAINT pago_pkey PRIMARY KEY (id_pago);
-
-
---
--- TOC entry 4947 (class 2606 OID 16430)
--- Name: producto producto_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.producto
-    ADD CONSTRAINT producto_pkey PRIMARY KEY (id_producto);
-
-
---
--- TOC entry 4949 (class 2606 OID 16452)
--- Name: stock_diario stock_diario_id_producto_fecha_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.stock_diario
-    ADD CONSTRAINT stock_diario_id_producto_fecha_key UNIQUE (id_producto, fecha);
-
-
---
--- TOC entry 4951 (class 2606 OID 16450)
--- Name: stock_diario stock_diario_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.stock_diario
-    ADD CONSTRAINT stock_diario_pkey PRIMARY KEY (id_stock);
-
-
---
--- TOC entry 4961 (class 2606 OID 16535)
--- Name: venta venta_codigo_retiro_key; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta
-    ADD CONSTRAINT venta_codigo_retiro_key UNIQUE (codigo_retiro);
-
-
---
--- TOC entry 4965 (class 2606 OID 16556)
--- Name: venta_item venta_item_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta_item
-    ADD CONSTRAINT venta_item_pkey PRIMARY KEY (id_venta, id_producto);
-
-
---
--- TOC entry 4963 (class 2606 OID 16533)
--- Name: venta venta_pkey; Type: CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta
-    ADD CONSTRAINT venta_pkey PRIMARY KEY (id_venta);
-
-
---
--- TOC entry 4972 (class 2606 OID 16492)
--- Name: carrito carrito_id_cliente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.carrito
-    ADD CONSTRAINT carrito_id_cliente_fkey FOREIGN KEY (id_cliente) REFERENCES public.cliente(id_cliente);
-
-
---
--- TOC entry 4973 (class 2606 OID 16506)
--- Name: carrito_item carrito_item_id_carrito_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.carrito_item
-    ADD CONSTRAINT carrito_item_id_carrito_fkey FOREIGN KEY (id_carrito) REFERENCES public.carrito(id_carrito) ON DELETE CASCADE;
-
-
---
--- TOC entry 4974 (class 2606 OID 16511)
--- Name: carrito_item carrito_item_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.carrito_item
-    ADD CONSTRAINT carrito_item_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.producto(id_producto);
-
-
---
--- TOC entry 4980 (class 2606 OID 16604)
--- Name: notificacion notificacion_id_venta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.notificacion
-    ADD CONSTRAINT notificacion_id_venta_fkey FOREIGN KEY (id_venta) REFERENCES public.venta(id_venta);
-
-
---
--- TOC entry 4979 (class 2606 OID 16581)
--- Name: pago pago_id_venta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.pago
-    ADD CONSTRAINT pago_id_venta_fkey FOREIGN KEY (id_venta) REFERENCES public.venta(id_venta);
-
-
---
--- TOC entry 4970 (class 2606 OID 16431)
--- Name: producto producto_id_categoria_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.producto
-    ADD CONSTRAINT producto_id_categoria_fkey FOREIGN KEY (id_categoria) REFERENCES public.categoria(id_categoria);
-
-
---
--- TOC entry 4971 (class 2606 OID 16453)
--- Name: stock_diario stock_diario_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.stock_diario
-    ADD CONSTRAINT stock_diario_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.producto(id_producto);
-
-
---
--- TOC entry 4975 (class 2606 OID 16536)
--- Name: venta venta_id_cliente_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta
-    ADD CONSTRAINT venta_id_cliente_fkey FOREIGN KEY (id_cliente) REFERENCES public.cliente(id_cliente);
-
-
---
--- TOC entry 4976 (class 2606 OID 16541)
--- Name: venta venta_id_franja_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta
-    ADD CONSTRAINT venta_id_franja_fkey FOREIGN KEY (id_franja) REFERENCES public.franja_retiro(id_franja);
-
-
---
--- TOC entry 4977 (class 2606 OID 16562)
--- Name: venta_item venta_item_id_producto_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta_item
-    ADD CONSTRAINT venta_item_id_producto_fkey FOREIGN KEY (id_producto) REFERENCES public.producto(id_producto);
-
-
---
--- TOC entry 4978 (class 2606 OID 16557)
--- Name: venta_item venta_item_id_venta_fkey; Type: FK CONSTRAINT; Schema: public; Owner: postgres
---
-
-ALTER TABLE ONLY public.venta_item
-    ADD CONSTRAINT venta_item_id_venta_fkey FOREIGN KEY (id_venta) REFERENCES public.venta(id_venta) ON DELETE CASCADE;
-
-
--- Completed on 2026-12-15 19:58:37
-
---
--- PostgreSQL database dump complete
---
-
-\unrestrict jgP22FcGTuMZ2F52yN0iGQCzmOjNxilwTAZQGMmA3ZFM1JilFgBBR153pMhEPLi
-
+-- ---------------------------------------------------------------------
+-- Índices para las búsquedas frecuentes
+-- ---------------------------------------------------------------------
+CREATE INDEX ix_producto_categoria  ON producto (id_categoria);
+CREATE INDEX ix_venta_usuario       ON venta (id_usuario);
+CREATE INDEX ix_venta_franja        ON venta (id_franja);
+CREATE INDEX ix_venta_item_venta    ON venta_item (id_venta);
+CREATE INDEX ix_historial_venta     ON venta_estado_historial (id_venta);
+
+
+-- =====================================================================
+-- Datos iniciales de prueba
+-- =====================================================================
+
+-- Administrador de prueba: admin@delicias.com / admin123 (el mismo que muestra el login)
+INSERT INTO usuario (nombre, apellido, email, password_hash, rol) VALUES
+    ('Administrador', 'Delicias', 'admin@delicias.com', crypt('admin123', gen_salt('bf')), 'admin');
+
+INSERT INTO categoria (nombre, slug) VALUES
+    ('Pastelería',   'pasteleria'),
+    ('Tortas',       'tortas'),
+    ('Viennoiserie', 'viennoiserie'),
+    ('Masa madre',   'masa-madre');
+
+-- Los mismos productos que frontend/src/data/productos.json
+INSERT INTO producto (id_categoria, nombre, descripcion, precio, imagen_url, anticipacion_horas,
+                      ingredientes, alergenos, sin_lacteos, sin_azucar_refinada, destacado)
+SELECT c.id_categoria, p.nombre, p.descripcion, p.precio, p.imagen_url, p.anticipacion_horas,
+       p.ingredientes, p.alergenos, p.sin_lacteos, p.sin_azucar_refinada, p.destacado
+FROM (VALUES
+    ('viennoiserie', 'Croissant de manteca', 'Laminado con manteca real, crocante por fuera y tierno por dentro.',
+     2800, '/productos/croissant.jpg', 24, 'harina, manteca, levadura, sal', 'gluten, lácteos', FALSE, FALSE, TRUE),
+    ('pasteleria', 'Cheesecake frutos rojos', 'Base de galleta, crema de queso y salsa de frutos rojos.',
+     43000, '/productos/cheesecake-frutos-rojos.jpg', 24, 'queso crema, galletas, frutos rojos, azúcar', 'gluten, lácteos, huevo', FALSE, FALSE, TRUE),
+    ('tortas', 'Torta de chocolate', 'Bizcocho de chocolate húmedo con ganache y decoración de autor.',
+     24000, '/productos/torta-chocolate.jpg', 48, 'chocolate 55%, harina, huevos, manteca', 'gluten, lácteos, huevo', FALSE, FALSE, TRUE),
+    ('pasteleria', 'Tarta frutal', 'Masa sablée, crema pastelera y frutas de estación.',
+     30000, '/productos/tarta-frutal.jpg', 24, 'harina, manteca, huevos, frutas frescas', 'gluten, lácteos, huevo', FALSE, FALSE, TRUE),
+    ('masa-madre', 'Hogaza masa madre', 'Fermentación lenta de 24 a 36 horas, corteza crocante y miga abierta.',
+     6000, '/productos/hogaza-masa-madre.jpg', 36, 'harina, agua, masa madre, sal', 'gluten', TRUE, TRUE, TRUE),
+    ('tortas', 'Torta flores', 'Torta de celebración decorada con flores comestibles.',
+     60000, '/productos/torta-flores.jpg', 48, 'harina, huevos, crema, flores comestibles', 'gluten, lácteos, huevo', FALSE, FALSE, TRUE),
+    ('viennoiserie', 'Pain au chocolat', 'Masa laminada con dos barras de chocolate semiamargo.',
+     3100, '/productos/pain-au-chocolat.jpg', 24, 'harina, manteca, chocolate, levadura', 'gluten, lácteos', FALSE, FALSE, TRUE),
+    ('masa-madre', 'Focaccia', 'Con aceite de oliva, tomates cherry y romero.',
+     3800, '/productos/focaccia.jpg', 24, 'harina, aceite de oliva, masa madre, tomate, romero', 'gluten', TRUE, FALSE, TRUE),
+    ('tortas', 'Torta rosé de fresas', 'Bizcocho de vainilla, crema chantilly y fresas frescas.',
+     50000, '/productos/torta-fresas.jpg', 48, 'harina, huevos, crema, fresas', 'gluten, lácteos, huevo', FALSE, FALSE, FALSE),
+    ('pasteleria', 'Brownie de chocolate vegano', 'Chocolate al 70%, aceite de oliva y frutos secos. Sin lácteos.',
+     3600, '/productos/brownie-chocolate.jpg', 24, 'chocolate 70%, harina, aceite de oliva, nueces', 'gluten, frutos secos', TRUE, FALSE, FALSE)
+) AS p (categoria, nombre, descripcion, precio, imagen_url, anticipacion_horas,
+        ingredientes, alergenos, sin_lacteos, sin_azucar_refinada, destacado)
+JOIN categoria c ON c.slug = p.categoria
+ORDER BY p.nombre = 'Croissant de manteca' DESC;  -- solo para que el croissant quede con id 1, como en el JSON
+
+INSERT INTO producto_variante (id_producto, nombre, precio)
+SELECT pr.id_producto, v.nombre, v.precio
+FROM (VALUES
+    ('Croissant de manteca',        'Unidad',               2800),
+    ('Cheesecake frutos rojos',     'Porción',              5400),
+    ('Cheesecake frutos rojos',     'Entera (8 porciones)', 43000),
+    ('Torta de chocolate',          '8 porciones',          24000),
+    ('Torta de chocolate',          '12 porciones',         32000),
+    ('Torta de chocolate',          '20 porciones',         48000),
+    ('Tarta frutal',                '6 porciones',          20000),
+    ('Tarta frutal',                '10 porciones',         30000),
+    ('Hogaza masa madre',           'Unidad',               6000),
+    ('Torta flores',                '8 porciones',          36000),
+    ('Torta flores',                '12 porciones',         48000),
+    ('Torta flores',                '20 porciones',         60000),
+    ('Torta rosé de fresas',        '8 porciones',          25000),
+    ('Torta rosé de fresas',        '12 porciones',         38000),
+    ('Torta rosé de fresas',        '20 porciones',         50000),
+    ('Brownie de chocolate vegano', 'Unidad',               3600)
+) AS v (producto, nombre, precio)
+JOIN producto pr ON pr.nombre = v.producto;
+
+-- Horarios de lunes a sábado, los mismos que ofrece la pantalla de Retiro
+INSERT INTO horario_retiro (dia_semana, hora_desde, hora_hasta, cupo_maximo)
+SELECT d, h.desde, h.hasta, 10
+FROM generate_series(1, 6) AS d
+CROSS JOIN (VALUES
+    (TIME '09:00', TIME '10:00'),
+    (TIME '10:00', TIME '11:00'),
+    (TIME '11:00', TIME '12:00'),
+    (TIME '16:00', TIME '17:00'),
+    (TIME '17:00', TIME '18:00')
+) AS h (desde, hasta);
+
+INSERT INTO dia_cerrado (fecha, motivo) VALUES
+    ('2026-12-25', 'Navidad'),
+    ('2027-01-01', 'Año Nuevo');
+
+-- Franjas para los próximos 14 días a partir del día en que se importa el script
+INSERT INTO franja_retiro (fecha, hora_desde, hora_hasta, cupo_maximo)
+SELECT d::date, h.hora_desde, h.hora_hasta, h.cupo_maximo
+FROM generate_series(CURRENT_DATE, CURRENT_DATE + 13, INTERVAL '1 day') AS d
+JOIN horario_retiro h ON h.dia_semana = EXTRACT(DOW FROM d) AND h.activo
+WHERE NOT EXISTS (SELECT 1 FROM dia_cerrado dc WHERE dc.fecha = d::date);
+
+COMMIT;
