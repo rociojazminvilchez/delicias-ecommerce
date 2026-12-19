@@ -26,7 +26,6 @@ CREATE TABLE usuario (
     email          VARCHAR(120) NOT NULL UNIQUE,
     password_hash  VARCHAR(255) NOT NULL,
     rol            VARCHAR(10)  NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'admin')),
-    activo         BOOLEAN      NOT NULL DEFAULT TRUE,
     fecha_alta     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -39,7 +38,6 @@ CREATE TABLE recuperacion_password (
     usado            BOOLEAN      NOT NULL DEFAULT FALSE,
     fecha_creacion   TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
-
 
 -- ---------------------------------------------------------------------
 -- Catálogo
@@ -78,7 +76,6 @@ CREATE TABLE producto_variante (
     id_producto   INTEGER       NOT NULL REFERENCES producto(id_producto),
     nombre        VARCHAR(50)   NOT NULL,
     precio        NUMERIC(10,2) NOT NULL CHECK (precio >= 0),
-    activo        BOOLEAN       NOT NULL DEFAULT TRUE,
     UNIQUE (id_producto, nombre),
     UNIQUE (id_variante, id_producto)   -- permite exigir que la variante sea del mismo producto
 );
@@ -104,7 +101,6 @@ CREATE TABLE horario_retiro (
     hora_desde   TIME     NOT NULL,
     hora_hasta   TIME     NOT NULL,
     cupo_maximo  INTEGER  NOT NULL CHECK (cupo_maximo > 0),
-    activo       BOOLEAN  NOT NULL DEFAULT TRUE,
     UNIQUE (dia_semana, hora_desde),
     CHECK (hora_hasta > hora_desde)
 );
@@ -249,9 +245,10 @@ INSERT INTO categoria (nombre, slug) VALUES
     ('Masa madre',   'masa-madre');
 
 -- Los mismos productos que frontend/src/data/productos.json
-INSERT INTO producto (id_categoria, nombre, descripcion, precio, imagen_url, anticipacion_horas,
+-- Ya están a la venta, así que entran como publicados. Sus textos son cortos: van en descripcion_corta.
+INSERT INTO producto (id_categoria, nombre, descripcion_corta, precio, imagen_url, estado, anticipacion_horas,
                       ingredientes, alergenos, sin_lacteos, sin_azucar_refinada, destacado)
-SELECT c.id_categoria, p.nombre, p.descripcion, p.precio, p.imagen_url, p.anticipacion_horas,
+SELECT c.id_categoria, p.nombre, p.descripcion, p.precio, p.imagen_url, 'publicado', p.anticipacion_horas,
        p.ingredientes, p.alergenos, p.sin_lacteos, p.sin_azucar_refinada, p.destacado
 FROM (VALUES
     ('viennoiserie', 'Croissant de manteca', 'Laminado con manteca real, crocante por fuera y tierno por dentro.',
@@ -301,7 +298,7 @@ FROM (VALUES
 ) AS v (producto, nombre, precio)
 JOIN producto pr ON pr.nombre = v.producto;
 
--- Horarios de lunes a sábado, los mismos que ofrece la pantalla de Retiro
+-- Horarios de lunes a sábado, los mismos que ofrece la pantalla de Retiro, con 10 lugares cada uno
 INSERT INTO horario_retiro (dia_semana, hora_desde, hora_hasta, cupo_maximo)
 SELECT d, h.desde, h.hasta, 10
 FROM generate_series(1, 6) AS d
@@ -317,13 +314,12 @@ INSERT INTO dia_cerrado (fecha, motivo) VALUES
     ('2026-12-25', 'Navidad'),
     ('2027-01-01', 'Año Nuevo');
 
--- Franjas para los próximos 14 días a partir del día en que se importa el script
+-- Franjas para los próximos 14 días a partir del día en que se importa el script,
+-- generadas desde los horarios y sin los días cerrados
 INSERT INTO franja_retiro (fecha, hora_desde, hora_hasta, cupo_maximo)
 SELECT d::date, h.hora_desde, h.hora_hasta, h.cupo_maximo
 FROM generate_series(CURRENT_DATE, CURRENT_DATE + 13, INTERVAL '1 day') AS d
-JOIN horario_retiro h ON h.dia_semana = EXTRACT(DOW FROM d) AND h.activo
+JOIN horario_retiro h ON h.dia_semana = EXTRACT(DOW FROM d)
 WHERE NOT EXISTS (SELECT 1 FROM dia_cerrado dc WHERE dc.fecha = d::date);
 
 COMMIT;
-
-
