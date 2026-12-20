@@ -47,10 +47,10 @@ SELECT
 
     ARRAY_REMOVE(ARRAY[
         CASE
-            WHEN p.sin_lacteos THEN 'sin_lacteos'
+            WHEN p.sin_lacteos THEN 'sin-lacteos'
         END,
         CASE
-            WHEN p.sin_azucar_refinada THEN 'sin_azucar_refinada'
+            WHEN p.sin_azucarrefinada THEN 'sin-azucar-refinada'
         END
     ], NULL),
 
@@ -137,8 +137,8 @@ FROM (VALUES
     anticipacion_horas,
     ingredientes,
     alergenos,
-    sin-lacteos,
-    sin-azucar-refinada,
+    sin_lacteos,
+    sin_azucar_refinada,
     destacado
 )
 

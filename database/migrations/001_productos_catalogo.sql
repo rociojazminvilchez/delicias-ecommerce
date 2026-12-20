@@ -140,21 +140,21 @@ BEGIN
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = current_schema()
           AND table_name = 'producto'
-          AND column_name = 'sin-lacteos'
+          AND column_name = 'sin_lacteos'
     ) INTO tiene_lacteos;
 
     SELECT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = current_schema()
           AND table_name = 'producto'
-          AND column_name = 'sin-azucar-refinada'
+          AND column_name = 'sin_azucar_refinada'
     ) INTO tiene_azucar;
 
     SELECT EXISTS (
         SELECT 1 FROM information_schema.columns
         WHERE table_schema = current_schema()
           AND table_name = 'producto'
-          AND column_name = 'sin-tacc'
+          AND column_name = 'sin_tacc'
     ) INTO tiene_tacc;
 
     IF tiene_lacteos THEN
@@ -180,9 +180,9 @@ BEGIN
 END $$;
 
 ALTER TABLE producto
-DROP COLUMN IF EXISTS sin-lacteos,
-DROP COLUMN IF EXISTS sin-azucar-refinada,
-DROP COLUMN IF EXISTS sin-tacc;
+DROP COLUMN IF EXISTS sin_lacteos,
+DROP COLUMN IF EXISTS sin_azucar_refinada,
+DROP COLUMN IF EXISTS sin_tacc;
 
 -- =====================================================
 -- 4. TABLA PRODUCTO_VARIANTE
