@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
-import productos from "../../data/productos.json";
 import ProductCard from "../../components/ProductCard/ProductCard";
+import { useProductosPublicados } from "../../hooks/useProductosPublicados";
 import "./Home.css";
 
 const categorias = [
@@ -12,6 +12,7 @@ const categorias = [
 ];
 
 export default function Home() {
+  const { productos, cargando, error, reintentar } = useProductosPublicados();
   const favoritos = productos.filter((p) => p.destacado).slice(0, 8);
 
   return (
@@ -52,6 +53,18 @@ export default function Home() {
       {/* 3. Favoritos */}
       <section className="favoritos">
         <h2>Favoritos de la semana</h2>
+        {cargando && <p role="status">Cargando favoritos...</p>}
+        {error && (
+          <div role="alert">
+            <p>No pudimos cargar los productos.</p>
+            <button type="button" className="boton boton--rosa" onClick={reintentar}>
+              Reintentar
+            </button>
+          </div>
+        )}
+        {!cargando && !error && favoritos.length === 0 && (
+          <p>Pronto vas a encontrar acá nuestros favoritos.</p>
+        )}
         <div className="favoritos__grid">
           {favoritos.map((producto) => (
             <ProductCard key={producto.id} producto={producto} />
