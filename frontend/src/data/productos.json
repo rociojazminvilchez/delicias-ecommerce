@@ -55,7 +55,7 @@
     "precio": 30000,
     "descripcion": "Masa sablée, crema pastelera y frutas de estación.",
     "imagen": "/productos/tarta-frutal.jpg",
-    "ingredientes": ["harina", "mantecgit statusa", "huevos", "frutas frescas"],
+    "ingredientes": ["harina", "manteca", "huevos", "frutas frescas"],
     "alergenos": ["gluten", "lácteos", "huevo"],
     "inclusivo": [],
     "anticipacionHoras": 24,
