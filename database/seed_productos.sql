@@ -1,3 +1,4 @@
+SET client_encoding = 'UTF8';
 -- ============================================================
 -- SEED: CATEGORIAS, PRODUCTOS Y VARIANTES
 -- Proyecto Delicias
@@ -8,7 +9,6 @@ BEGIN;
 -- ============================================================
 -- 1. CATEGORIAS
 -- ============================================================
-
 INSERT INTO categoria (nombre, slug) VALUES
     ('Pastelería',   'pasteleria'),
     ('Tortas',       'tortas'),
@@ -16,16 +16,9 @@ INSERT INTO categoria (nombre, slug) VALUES
     ('Masa madre',   'masa-madre')
 ON CONFLICT DO NOTHING;
 
-
 -- ============================================================
 -- 2. PRODUCTOS
 -- ============================================================
-
--- Los mismos productos que frontend/src/data/productos.json
--- Se cargan como publicados.
--- Las descripciones van en descripcion_corta.
--- Ingredientes, alergenos e inclusivo son arrays TEXT[].
-
 INSERT INTO producto (
     id_categoria,
     nombre,
@@ -144,8 +137,8 @@ FROM (VALUES
     anticipacion_horas,
     ingredientes,
     alergenos,
-    sin_lacteos,
-    sin_azucar_refinada,
+    sin-lacteos,
+    sin-azucar-refinada,
     destacado
 )
 
@@ -162,7 +155,6 @@ WHERE NOT EXISTS (
 -- en una base de datos vacía.
 ORDER BY
     (p.nombre = 'Croissant de manteca') DESC;
-
 
 -- ============================================================
 -- 3. VARIANTES DE PRODUCTOS
