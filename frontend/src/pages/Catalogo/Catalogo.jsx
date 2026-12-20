@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import productos from "../../data/productos.json";
 import ProductCard from "../../components/ProductCard/ProductCard";
+import { useProductosPublicados } from "../../hooks/useProductosPublicados";
 import "./Catalogo.css";
 
 const filtros = [
@@ -22,6 +22,7 @@ function limpiar(texto) {
 }
 
 export default function Catalogo() {
+  const { productos, cargando, error, reintentar } = useProductosPublicados();
   const [searchParams, setSearchParams] = useSearchParams();
   const [busqueda, setBusqueda] = useState("");
 
@@ -77,20 +78,37 @@ export default function Catalogo() {
         ))}
       </div>
 
-      <p className="catalogo__cantidad">
-        {productosFiltrados.length} producto(s)
-      </p>
+      {cargando && (
+        <p className="catalogo__vacio" role="status">Cargando productos...</p>
+      )}
 
-      {productosFiltrados.length === 0 ? (
-        <p className="catalogo__vacio">
-          No encontramos productos con esos filtros.
-        </p>
-      ) : (
-        <div className="catalogo__grid">
-          {productosFiltrados.map((producto) => (
-            <ProductCard key={producto.id} producto={producto} />
-          ))}
+      {error && (
+        <div className="catalogo__vacio" role="alert">
+          <p>No pudimos cargar los productos.</p>
+          <button type="button" className="catalogo__filtro" onClick={reintentar}>
+            Reintentar
+          </button>
         </div>
+      )}
+
+      {!cargando && !error && (
+        <>
+          <p className="catalogo__cantidad">
+            {productosFiltrados.length} producto(s)
+          </p>
+
+          {productosFiltrados.length === 0 ? (
+            <p className="catalogo__vacio">
+              No encontramos productos con esos filtros.
+            </p>
+          ) : (
+            <div className="catalogo__grid">
+              {productosFiltrados.map((producto) => (
+                <ProductCard key={producto.id} producto={producto} />
+              ))}
+            </div>
+          )}
+        </>
       )}
     </section>
   );

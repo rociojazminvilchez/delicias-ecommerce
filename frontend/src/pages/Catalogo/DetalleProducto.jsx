@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
-import productos from "../../data/productos.json";
+import { obtenerProductoPublicado } from "../../services/productosApi";
 import { useCarrito } from "../../context/CarritoContext";
 import "./DetalleProducto.css";
 
@@ -10,22 +10,71 @@ const etiquetasInclusivo = {
   "sin-tacc": "Sin TACC",
 };
 
+// Pasa ["harina", "sal"] a "Harina, sal."
+function enumerar(lista) {
+  return lista.join(", ").replace(/^./, (c) => c.toUpperCase()) + ".";
+}
+
+// Busca el producto. La key hace que, al cambiar de producto, todo arranque de cero.
 export default function DetalleProducto() {
   const { id } = useParams();
-  const [varianteElegida, setVarianteElegida] = useState(null);
-  const [cantidad, setCantidad] = useState(1);
-  const producto = productos.find((p) => p.id === parseInt(id));
-  const { agregar } = useCarrito();
-  const [nota, setNota] = useState("");
+  return <CargarProducto key={id} id={id} />;
+}
 
-  if (!producto) {
+function CargarProducto({ id }) {
+  const [producto, setProducto] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState(false);
+
+  useEffect(() => {
+    let cancelado = false;
+
+    obtenerProductoPublicado(id)
+      .then((datos) => {
+        if (!cancelado) setProducto(datos);
+      })
+      .catch(() => {
+        if (!cancelado) setError(true);
+      })
+      .finally(() => {
+        if (!cancelado) setCargando(false);
+      });
+
+    return () => {
+      cancelado = true;
+    };
+  }, [id]);
+
+  if (cargando) {
     return (
       <section className="detalle">
-        <h1>Producto no encontrado</h1>
-        <Link to="/catalogo">Volver al catálogo</Link>
+        <p role="status">Cargando producto...</p>
       </section>
     );
   }
+
+  if (error || !producto) {
+    return (
+      <section className="detalle">
+        <h1>{error ? "No pudimos cargar el producto" : "Producto no disponible"}</h1>
+        <p>
+          {error
+            ? "Probá de nuevo en unos minutos."
+            : "Puede que ya no esté a la venta o que el enlace no sea correcto."}
+        </p>
+        <Link to="/catalogo" className="detalle__volver">← Volver al catálogo</Link>
+      </section>
+    );
+  }
+
+  return <Detalle producto={producto} />;
+}
+
+function Detalle({ producto }) {
+  const [varianteElegida, setVarianteElegida] = useState(null);
+  const [cantidad, setCantidad] = useState(1);
+  const { agregar } = useCarrito();
+  const [nota, setNota] = useState("");
 
   // Si no eligió nada, usamos la primera variante (o undefined si no tiene)
   const variante = varianteElegida ?? producto.variantes[0];
@@ -55,13 +104,15 @@ export default function DetalleProducto() {
 
       <div className="detalle__grid">
         <div className="detalle__imagen">
-          <img
-            src={producto.imagen}
-            alt={producto.nombre}
-            onError={(e) => {
-              e.target.style.display = "none";
-            }}
-          />
+          {producto.imagen && (
+            <img
+              src={producto.imagen}
+              alt={producto.nombre}
+              onError={(e) => {
+                e.target.style.display = "none";
+              }}
+            />
+          )}
         </div>
 
         <div className="detalle__info">
@@ -69,12 +120,14 @@ export default function DetalleProducto() {
           <p className="detalle__precio">
             ${precioActual.toLocaleString("es-AR")}
           </p>
-          <p className="detalle__descripcion">{producto.descripcion}</p>
+          <p className="detalle__descripcion">
+            {producto.descripcionLarga || producto.descripcionCorta}
+          </p>
 
           <div className="detalle__etiquetas">
             {producto.inclusivo.map((tipo) => (
               <span key={tipo} className="etiqueta etiqueta--verde">
-                {etiquetasInclusivo[tipo]}
+                {etiquetasInclusivo[tipo] ?? tipo}
               </span>
             ))}
             <span className="etiqueta etiqueta--lila">
@@ -100,6 +153,13 @@ export default function DetalleProducto() {
                   </button>
                 ))}
               </div>
+            </div>
+          )}
+
+          {producto.variantes.length === 0 && producto.presentacion && (
+            <div className="detalle__bloque">
+              <h3>Presentación</h3>
+              <p>{producto.presentacion}</p>
             </div>
           )}
 
@@ -137,16 +197,18 @@ export default function DetalleProducto() {
             </button>
           </div>
 
-          <div className="detalle__bloque">
-            <h3>Ingredientes</h3>
-            <p>{producto.ingredientes.join(", ").replace(/^./, (c) => c.toUpperCase())+"."}</p>
-          </div>
+          {producto.ingredientes.length > 0 && (
+            <div className="detalle__bloque">
+              <h3>Ingredientes</h3>
+              <p>{enumerar(producto.ingredientes)}</p>
+            </div>
+          )}
 
           <div className="detalle__bloque">
             <h3>Alérgenos</h3>
            <p>
             {producto.alergenos.length > 0
-             ? producto.alergenos.join(", ").replace(/^./, (c) => c.toUpperCase())+"."
+             ? enumerar(producto.alergenos)
              : "No contiene alérgenos declarados."}
 </p>
           </div>

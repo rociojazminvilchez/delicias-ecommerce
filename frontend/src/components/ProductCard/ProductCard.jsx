@@ -8,26 +8,31 @@ function formatear(numero) {
 export default function ProductCard({ producto }) {
   let textoPrecio = formatear(producto.precio);
 
-  if (producto.variantes.length > 0) {
-    const precios = producto.variantes.map((v) => v.precio);
+  const variantes = producto.variantes || [];
+
+  if (variantes.length > 0) {
+    const precios = variantes.map((v) => v.precio);
     const menor = Math.min(...precios);
     const mayor = Math.max(...precios);
 
-    if (menor !== mayor) {
-      textoPrecio = `${formatear(menor)} - ${formatear(mayor)}`;
-    }
+    textoPrecio =
+      menor === mayor
+        ? formatear(menor)
+        : `${formatear(menor)} - ${formatear(mayor)}`;
   }
 
   return (
     <Link to={`/producto/${producto.id}`} className="product-card">
       <div className="product-card__img">
-        <img
-         src={producto.imagen}
-         alt={producto.nombre}
-          onError={(e) => {
-            e.target.style.display = "none";
-        }}
-  />
+        {producto.imagen && (
+          <img
+            src={producto.imagen}
+            alt={producto.nombre}
+            onError={(e) => {
+              e.target.style.display = "none";
+            }}
+          />
+        )}
   <span className="product-card__overlay">Ver detalle</span>
 </div>
       <div className="product-card__info">
