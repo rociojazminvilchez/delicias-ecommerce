@@ -25,6 +25,11 @@ import MisPedidos from "./pages/Cuenta/MisPedidos";
 import ComoComprar from "./pages/Info/ComoComprar";
 import QuienesSomos from "./pages/Info/QuienesSomos";
 
+/*admin*/
+import AdminProductos from "./pages/Admin/Productos/AdminProductos";
+import NuevoProducto from "./pages/Admin/Productos/NuevoProducto";
+import EditarProducto from "./pages/Admin/Productos/EditarProducto";
+
 export default function App() {
   return (
     <BrowserRouter>
@@ -44,6 +49,9 @@ export default function App() {
         <Route path="/mis-pedidos" element={<MisPedidos />} />
         <Route path="/como-comprar" element={<ComoComprar />} />
         <Route path="/quienes-somos" element={<QuienesSomos />} />
+        <Route path="/admin/productos" element={<AdminProductos />} />
+        <Route path="/admin/productos/nuevo" element={<NuevoProducto />} />
+        <Route path="/admin/productos/:id/editar" element={<EditarProducto />} />
       </Routes>
       <Footer />
     </BrowserRouter>
