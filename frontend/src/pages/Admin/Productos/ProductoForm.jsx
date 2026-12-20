@@ -29,6 +29,7 @@ const VALORES_VACIOS = {
   destacado: false,
   estado: "borrador",
 };
+const OPCIONES_ANTICIPACION = ["24", "36", "48"];
 
 const ALERGENOS = ["gluten", "lácteos", "huevo", "frutos secos"];
 
@@ -329,14 +330,23 @@ export default function ProductoForm({
 
             <div>
               <label className="producto-form__campo">
-                Tiempo de pedido (horas)
-                <input
-                  type="number"
-                  min="0"
-                  step="1"
+                Tiempo de pedido *
+                <select
                   value={valores.anticipacionHoras}
                   onChange={(e) => cambiarCampo("anticipacionHoras", e.target.value)}
-                />
+                >
+                  {/* Si un producto viejo tiene otro valor, se muestra igual para no perderlo */}
+                  {!OPCIONES_ANTICIPACION.includes(valores.anticipacionHoras) && (
+                    <option value={valores.anticipacionHoras}>
+                      {valores.anticipacionHoras} horas
+                    </option>
+                  )}
+                  {OPCIONES_ANTICIPACION.map((horas) => (
+                    <option key={horas} value={horas}>
+                      {horas} horas
+                    </option>
+                  ))}
+                </select>
               </label>
               {errores.anticipacionHoras && (
                 <p className="producto-form__error">{errores.anticipacionHoras}</p>
