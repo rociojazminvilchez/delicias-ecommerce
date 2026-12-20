@@ -1,47 +1,37 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext";
 import "./Login.css";
 
 export default function Login() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const { iniciarSesion } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
 
-  const usuarioDemo = {
-    email: "admin@delicias.com",
-    password: "admin123",
-  };
-
-  function iniciarSesion(e) {
+  async function handleSubmit(e) {
     e.preventDefault();
+    setError("");
 
     if (!email || !password) {
       setError("Complete todos los campos.");
       return;
     }
-    // TODO: Reemplazar esta validación temporal por autenticación contra PostgreSQL
-    //    if (
-    //    email === usuarioDemo.email &&
-    //  password === usuarioDemo.password
-    // ) 
-    if (
-      email === usuarioDemo.email &&
-      password === usuarioDemo.password
-    ) {
-      localStorage.setItem(
-        "usuario",
-        JSON.stringify({
-          nombre: "Administrador",
-          email,
-          rol: "admin",
-        })
-      );
 
-      navigate("/perfil");
-    } else {
-      setError("Correo o contraseña incorrectos.");
+    try {
+      const usuario = await iniciarSesion({ email, password });
+
+      if (usuario.rol === "admin") {
+        const destino = location.state?.from?.pathname || "/admin";
+        navigate(destino, { replace: true });
+      } else {
+        navigate("/perfil");
+      }
+    } catch (err) {
+      setError(err.message || "Correo o contraseña incorrectos.");
     }
   }
 
@@ -52,7 +42,7 @@ export default function Login() {
 
         <form
           className="login-form"
-          onSubmit={iniciarSesion}
+          onSubmit={handleSubmit}
         >
           <input
             type="email"

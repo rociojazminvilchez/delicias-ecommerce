@@ -1,5 +1,6 @@
 import { Link } from "react-router-dom";
 import "./Navbar.css";
+import { useAuth } from "../../context/AuthContext";
 import { useCarrito } from "../../context/CarritoContext";
 
 const categorias = [
@@ -11,6 +12,7 @@ const categorias = [
 
 export default function Navbar() {
   const { cantidadTotal: cantidadCarrito } = useCarrito();
+  const { usuario, esAdmin } = useAuth();
 
   return (
     <header className="navbar">
@@ -31,6 +33,11 @@ export default function Navbar() {
         </nav>
 
         <div className="navbar__acciones">
+          {esAdmin && (
+            <Link to="/admin" className="navbar__admin-link">
+              Panel Admin
+            </Link>
+          )}
           <Link
             to="/catalogo"
             className="navbar__icono navbar__icono--rosa"
@@ -42,9 +49,9 @@ export default function Navbar() {
             </svg>
           </Link>
           <Link
-            to="/login"
+            to={usuario ? "/perfil" : "/login"}
             className="navbar__icono navbar__icono--rosa"
-            aria-label="Iniciar sesión"
+            aria-label={usuario ? "Mi perfil" : "Iniciar sesión"}
           >
             <svg
               width="18"
