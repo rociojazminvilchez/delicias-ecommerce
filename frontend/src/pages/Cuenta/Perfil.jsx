@@ -1,9 +1,8 @@
+import { useAuth } from "../../context/AuthContext";
 import "./Perfil.css";
 
 export default function Perfil() {
-  const usuario = JSON.parse(
-    localStorage.getItem("usuario")
-  );
+  const { usuario } = useAuth();
 
   return (
     <div className="perfil-container">

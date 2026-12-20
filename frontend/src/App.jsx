@@ -1,8 +1,9 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Navigate, Outlet, Routes, Route } from "react-router-dom";
 
-/*components*/ 
+/*components*/
 import Navbar from "./components/Navbar/Navbar";
 import Footer from "./components/Footer/Footer";
+import RutaAdmin from "./components/RutaAdmin/RutaAdmin";
 
 import Home from "./pages/Home/Home";
 import Catalogo from "./pages/Catalogo/Catalogo";
@@ -26,34 +27,55 @@ import ComoComprar from "./pages/Info/ComoComprar";
 import QuienesSomos from "./pages/Info/QuienesSomos";
 
 /*admin*/
+import AdminLayout from "./pages/Admin/AdminLayout";
+import AdminPedidos from "./pages/Admin/Pedidos/AdminPedidos";
+import AdminDisponibilidad from "./pages/Admin/Disponibilidad/AdminDisponibilidad";
 import AdminProductos from "./pages/Admin/Productos/AdminProductos";
 import NuevoProducto from "./pages/Admin/Productos/NuevoProducto";
 import EditarProducto from "./pages/Admin/Productos/EditarProducto";
 
+function TiendaLayout() {
+  return (
+    <>
+      <Navbar />
+      <Outlet />
+      <Footer />
+    </>
+  );
+}
+
 export default function App() {
   return (
     <BrowserRouter>
-      <Navbar />
       <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/catalogo" element={<Catalogo />} />
-        <Route path="/producto/:id" element={<DetalleProducto />} />
-        <Route path="/carrito" element={<Carrito />} />
-        <Route path="/retiro" element={<Retiro />} />
-        <Route path="/checkout" element={<Checkout />} />
-        <Route path="/confirmacion" element={<Confirmacion />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/registro" element={<Registro />} />
-        <Route path="/recuperar-password" element={<RecuperarPassword />} />
-        <Route path="/perfil" element={<Perfil />} />
-        <Route path="/mis-pedidos" element={<MisPedidos />} />
-        <Route path="/como-comprar" element={<ComoComprar />} />
-        <Route path="/quienes-somos" element={<QuienesSomos />} />
-        <Route path="/admin/productos" element={<AdminProductos />} />
-        <Route path="/admin/productos/nuevo" element={<NuevoProducto />} />
-        <Route path="/admin/productos/:id/editar" element={<EditarProducto />} />
+        <Route element={<TiendaLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/catalogo" element={<Catalogo />} />
+          <Route path="/producto/:id" element={<DetalleProducto />} />
+          <Route path="/carrito" element={<Carrito />} />
+          <Route path="/retiro" element={<Retiro />} />
+          <Route path="/checkout" element={<Checkout />} />
+          <Route path="/confirmacion" element={<Confirmacion />} />
+          <Route path="/login" element={<Login />} />
+          <Route path="/registro" element={<Registro />} />
+          <Route path="/recuperar-password" element={<RecuperarPassword />} />
+          <Route path="/perfil" element={<Perfil />} />
+          <Route path="/mis-pedidos" element={<MisPedidos />} />
+          <Route path="/como-comprar" element={<ComoComprar />} />
+          <Route path="/quienes-somos" element={<QuienesSomos />} />
+        </Route>
+
+        <Route element={<RutaAdmin />}>
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<Navigate to="/admin/productos" replace />} />
+            <Route path="pedidos" element={<AdminPedidos />} />
+            <Route path="productos" element={<AdminProductos />} />
+            <Route path="productos/nuevo" element={<NuevoProducto />} />
+            <Route path="productos/:id/editar" element={<EditarProducto />} />
+            <Route path="disponibilidad" element={<AdminDisponibilidad />} />
+          </Route>
+        </Route>
       </Routes>
-      <Footer />
     </BrowserRouter>
   );
 }
