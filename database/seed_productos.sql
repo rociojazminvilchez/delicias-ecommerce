@@ -50,7 +50,7 @@ SELECT
             WHEN p.sin_lacteos THEN 'sin-lacteos'
         END,
         CASE
-            WHEN p.sin_azucarrefinada THEN 'sin-azucar-refinada'
+            WHEN p.sin_azucar_refinada THEN 'sin-azucar-refinada'
         END
     ], NULL),
 
