@@ -1,7 +1,7 @@
 .como-comprar {
-  max-width: 720px;
+  max-width: var(--ancho-maximo);
   margin: 0 auto;
-  padding: 32px 16px;
+  padding: 32px 24px;
   line-height: 1.6;
 }
 
@@ -71,4 +71,10 @@
   font-size: 14px;
   font-weight: 700;
   text-decoration: none;
+}
+
+@media (max-width: 700px) {
+  .como-comprar {
+    padding: 24px 16px;
+  }
 }

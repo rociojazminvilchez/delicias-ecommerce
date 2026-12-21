@@ -6,9 +6,9 @@
 }
 
 .navbar__contenido {
-  max-width: 1000px;
+  max-width: var(--ancho-maximo);
   margin: 0 auto;
-  padding: 14px 16px;
+  padding: 14px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -102,6 +102,7 @@
 @media (max-width: 700px) {
   .navbar__contenido {
     flex-wrap: wrap;
+    padding: 14px 16px;
   }
 
   .navbar__links {

@@ -4,6 +4,7 @@
   --rosa-claro: #f4c6dc;
   --durazno: #fde0c9;
   --texto: #5a3a3a;
+  --ancho-maximo: 80%;
 }
 
 * {
@@ -30,5 +31,11 @@ a {
 .footer {
   margin-top: auto;
   background: var(--rosa-claro);
+}
+
+@media (max-width: 700px) {
+  :root {
+    --ancho-maximo: 100%;
+  }
 }
 

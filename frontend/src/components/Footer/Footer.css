@@ -4,9 +4,9 @@
 }
 
 .footer__contenido {
-  max-width: 1000px;
+  max-width: var(--ancho-maximo);
   margin: 0 auto;
-  padding: 20px 16px;
+  padding: 20px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -51,6 +51,7 @@
   .footer__contenido {
     flex-direction: column;
     text-align: center;
+    padding: 20px 16px;
   }
 }
 
