@@ -1,13 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, NavLink } from "react-router-dom";
 import "./Navbar.css";
 import { useAuth } from "../../context/AuthContext";
 import { useCarrito } from "../../context/CarritoContext";
 
-const categorias = [
-  { nombre: "Pastelería", valor: "pasteleria" },
-  { nombre: "Tortas", valor: "tortas" },
-  { nombre: "Viennoiserie", valor: "viennoiserie" },
-  { nombre: "Masa madre", valor: "masa-madre" },
+const enlacesNavegacion = [
+  { texto: "Inicio", ruta: "/", fin: true },
+  { texto: "Catálogo", ruta: "/catalogo" },
+  { texto: "Quiénes somos", ruta: "/quienes-somos" },
+  { texto: "Cómo comprar", ruta: "/como-comprar" },
 ];
 
 export default function Navbar() {
@@ -21,15 +21,12 @@ export default function Navbar() {
           Delicias
         </Link>
 
-        <nav className="navbar__links">
-          {categorias.map((cat) => (
-            <Link key={cat.valor} to={`/catalogo?categoria=${cat.valor}`}>
-              {cat.nombre}
-            </Link>
+        <nav className="navbar__links" aria-label="Navegación principal">
+          {enlacesNavegacion.map((enlace) => (
+            <NavLink key={enlace.ruta} to={enlace.ruta} end={enlace.fin}>
+              {enlace.texto}
+            </NavLink>
           ))}
-          <Link to="/como-comprar">
-            ¿Cómo comprar?
-          </Link>
         </nav>
 
         <div className="navbar__acciones">
@@ -38,16 +35,6 @@ export default function Navbar() {
               Panel Admin
             </Link>
           )}
-          <Link
-            to="/catalogo"
-            className="navbar__icono navbar__icono--rosa"
-            aria-label="Buscar"
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-              <circle cx="11" cy="11" r="7" />
-              <line x1="16.5" y1="16.5" x2="21" y2="21" />
-            </svg>
-          </Link>
           <Link
             to={usuario ? "/perfil" : "/login"}
             className="navbar__icono navbar__icono--rosa"

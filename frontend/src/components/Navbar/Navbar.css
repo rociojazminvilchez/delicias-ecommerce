@@ -34,7 +34,8 @@
   text-decoration: none;
 }
 
-.navbar__links a:hover {
+.navbar__links a:hover,
+.navbar__links a.active {
   color: var(--rosa);
 }
 
@@ -106,8 +107,10 @@
   .navbar__links {
     order: 3;
     width: 100%;
+    flex-wrap: wrap;
     justify-content: center;
     gap: 16px;
+    row-gap: 8px;
     font-size: 13px;
   }
 }
