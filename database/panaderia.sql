@@ -24,9 +24,19 @@ CREATE TABLE usuario (
     apellido       VARCHAR(80)  NOT NULL,
     telefono       VARCHAR(20),
     email          VARCHAR(120) NOT NULL UNIQUE,
-    password_hash  VARCHAR(255) NOT NULL,
+    password_hash  VARCHAR(255),
     rol            VARCHAR(10)  NOT NULL DEFAULT 'cliente' CHECK (rol IN ('cliente', 'admin')),
-    fecha_alta     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP
+    fecha_alta     TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+     -- Autenticación con Google
+    google_id      VARCHAR(255) UNIQUE,
+    proveedor_auth VARCHAR(20) NOT NULL DEFAULT 'local'
+                   CHECK (proveedor_auth IN ('local', 'google')),
+    email_verificado BOOLEAN NOT NULL DEFAULT FALSE,
+    foto_perfil    TEXT,
+     CHECK (
+        proveedor_auth <> 'local'
+        OR password_hash IS NOT NULL
+    )
 );
 
 -- Enlaces temporales para "¿Olvidaste tu contraseña?"
