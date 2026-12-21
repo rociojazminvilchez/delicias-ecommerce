@@ -36,11 +36,13 @@ import EditarProducto from "./pages/Admin/Productos/EditarProducto";
 
 function TiendaLayout() {
   return (
-    <>
+    <div className="tienda-layout">
       <Navbar />
-      <Outlet />
+      <div className="tienda-main">
+        <Outlet />
+      </div>
       <Footer />
-    </>
+    </div>
   );
 }
 

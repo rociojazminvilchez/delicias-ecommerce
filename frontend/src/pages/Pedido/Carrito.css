@@ -1,7 +1,7 @@
 .carrito {
-  max-width: 800px;
+  max-width: var(--ancho-maximo);
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 24px;
 }
 
 .carrito--vacio {
@@ -90,6 +90,10 @@
 }
 
 @media (max-width: 700px) {
+  .carrito {
+    padding: 24px 16px;
+  }
+
   .linea {
     grid-template-columns: 1fr auto;
   }

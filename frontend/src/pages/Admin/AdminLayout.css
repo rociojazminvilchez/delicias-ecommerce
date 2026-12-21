@@ -2,10 +2,16 @@
   display: grid;
   grid-template-columns: 240px minmax(0, 1fr);
   min-height: 100vh;
+  min-height: 100dvh;
   background: var(--fondo);
 }
 
 .admin-layout__sidebar {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -163,6 +169,9 @@
   }
 
   .admin-layout__sidebar {
+    position: static;
+    height: auto;
+    overflow-y: visible;
     gap: 14px;
     padding: 16px;
     border-right: none;

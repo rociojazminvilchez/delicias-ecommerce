@@ -1,7 +1,7 @@
 .detalle {
-  max-width: 1000px;
+  max-width: var(--ancho-maximo);
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 24px;
 }
 
 .detalle__volver {
@@ -188,4 +188,10 @@
 .detalle__nota:focus {
   outline: none;
   border-color: var(--rosa);
+}
+
+@media (max-width: 700px) {
+  .detalle {
+    padding: 24px 16px;
+  }
 }

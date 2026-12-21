@@ -4,6 +4,7 @@
   --rosa-claro: #f4c6dc;
   --durazno: #fde0c9;
   --texto: #5a3a3a;
+  --ancho-maximo: 80%;
 }
 
 * {
@@ -27,8 +28,27 @@ a {
   color: inherit;
 }
 
-.footer {
-  margin-top: auto;
-  background: var(--rosa-claro);
+.tienda-layout {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.tienda-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 48px;
+}
+
+.tienda-main > * {
+  width: 100%;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --ancho-maximo: 100%;
+  }
 }
 

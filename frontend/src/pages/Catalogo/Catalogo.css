@@ -1,7 +1,7 @@
 .catalogo {
-  max-width: 1000px;
+  max-width: var(--ancho-maximo);
   margin: 0 auto;
-  padding: 24px 16px;
+  padding: 24px;
 }
 
 .catalogo h1 {
@@ -68,4 +68,10 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
   gap: 20px;
+}
+
+@media (max-width: 700px) {
+  .catalogo {
+    padding: 24px 16px;
+  }
 }
