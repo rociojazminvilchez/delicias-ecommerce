@@ -1,5 +1,7 @@
 .quienes {
   max-width: var(--ancho-maximo);
+  min-height: 100vh;
+  min-height: 100dvh;
   margin: 0 auto;
   padding: 32px 24px;
   line-height: 1.6;
