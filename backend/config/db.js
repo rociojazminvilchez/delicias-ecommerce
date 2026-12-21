@@ -9,4 +9,12 @@ const pool = new Pool({
   password: process.env.DB_PASSWORD,
 });
 
+pool.on('connect', () => {
+    console.log('Conexión establecida con PostgreSQL');
+});
+
+pool.on('error', (err) => {
+    console.error('Error inesperado en PostgreSQL:', err);
+});
+
 module.exports = pool;
