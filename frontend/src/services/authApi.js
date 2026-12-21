@@ -53,3 +53,26 @@ export async function autenticarUsuario({ email, password }) {
     token: datos.token ?? null,
   };
 }
+
+export async function autenticarConGoogle(credential) {
+  const respuesta = await fetch(`${API_URL}/api/auth/google`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ credential }),
+  });
+
+  const datos = await respuesta.json().catch(() => null);
+
+  if (!respuesta.ok) {
+    throw new Error(
+      datos?.mensaje || "No se pudo iniciar sesión con Google."
+    );
+  }
+
+  return {
+    usuario: datos.usuario,
+    token: datos.token,
+  };
+}

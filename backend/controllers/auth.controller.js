@@ -17,72 +17,87 @@ const loginGoogle = async (req, res) => {
             throw new Error('Falta configurar JWT_SECRET');
         }
 
-        // Verificar la credencial de Google
-        const ticket = await googleClient.verifyIdToken({
-            idToken: credential,
-            audience: process.env.GOOGLE_CLIENT_ID
-        });
+        // Verificar el ID Token de Google
+        let ticket;
+
+        try {
+            ticket = await googleClient.verifyIdToken({
+                idToken: credential,
+                audience: process.env.GOOGLE_CLIENT_ID
+            });
+        } catch (error) {
+            return res.status(401).json({
+                mensaje: 'La credencial de Google no es válida o ha vencido'
+            });
+        }
 
         const payload = ticket.getPayload();
 
-        const {
-            sub: googleId,
-            given_name: nombre,
-            family_name: apellido,
-            email,
-            email_verified: emailVerificado,
-            picture: fotoPerfil
-        } = payload;
-
-        if (!email || !emailVerificado) {
+        if (!payload?.email || !payload?.email_verified) {
             return res.status(401).json({
                 mensaje: 'El correo de Google no está verificado'
             });
         }
 
-        // Buscar primero por el identificador único de Google
-        let resultado = await pool.query(
-            `SELECT * FROM usuario WHERE google_id = $1`,
-            [googleId]
+        const {
+            sub: googleId,
+            email,
+            given_name: nombre = '',
+            family_name: apellido = '',
+            picture: fotoPerfil
+        } = payload;
+
+        // Buscar por identificador de Google o por correo
+        const resultado = await pool.query(
+            `SELECT *
+             FROM public.usuario
+             WHERE google_id = $1
+                OR LOWER(email) = LOWER($2)`,
+            [googleId, email]
         );
 
         let usuario;
 
         if (resultado.rows.length > 0) {
+
+            // Si las dos búsquedas corresponden a usuarios diferentes,
+            // no podemos vincularlos automáticamente.
+            if (resultado.rows.length > 1) {
+                return res.status(409).json({
+                    mensaje: 'Existe un conflicto entre las cuentas'
+                });
+            }
+
             usuario = resultado.rows[0];
 
-            // Actualizar los datos del perfil
+            // Evitar asociar un Google ID que ya pertenece a otra cuenta
+            if (usuario.google_id && usuario.google_id !== googleId) {
+                return res.status(409).json({
+                    mensaje: 'La cuenta ya está vinculada a otro usuario de Google'
+                });
+            }
+
+            // Vincular Google y completar los datos que estén vacíos
             const actualizado = await pool.query(
-                `UPDATE usuario
-                 SET email_verificado = TRUE,
-                     foto_perfil = $1
-                 WHERE id_usuario = $2
+                `UPDATE public.usuario
+                 SET google_id = COALESCE(google_id, $1),
+                     foto_perfil = COALESCE(foto_perfil, $2)
+                 WHERE id_usuario = $3
                  RETURNING *`,
-                [fotoPerfil || null, usuario.id_usuario]
+                [googleId, fotoPerfil || null, usuario.id_usuario]
             );
 
             usuario = actualizado.rows[0];
 
         } else {
-            // Comprobar si ya existe una cuenta con ese correo
-            resultado = await pool.query(
-                `SELECT * FROM usuario
-                 WHERE LOWER(email) = LOWER($1)`,
-                [email]
-            );
 
-            if (resultado.rows.length > 0) {
-                return res.status(409).json({
-                    mensaje: 'Ya existe una cuenta con este correo. Iniciá sesión con tu método habitual.'
-                });
-            }
-
-            // Registrar un usuario nuevo
+            // Crear un usuario nuevo
             const nuevoUsuario = await pool.query(
-                `INSERT INTO usuario (
+                `INSERT INTO public.usuario (
                     nombre,
                     apellido,
                     email,
+                    telefono,
                     password_hash,
                     rol,
                     google_id,
@@ -90,11 +105,12 @@ const loginGoogle = async (req, res) => {
                     email_verificado,
                     foto_perfil
                 )
-                VALUES ($1, $2, $3, NULL, 'cliente', $4, 'google', TRUE, $5)
+                VALUES ($1, $2, $3, NULL, NULL, 'cliente',
+                        $4, 'google', TRUE, $5)
                 RETURNING *`,
                 [
-                    nombre || '',
-                    apellido || '',
+                    nombre,
+                    apellido,
                     email,
                     googleId,
                     fotoPerfil || null
@@ -104,7 +120,7 @@ const loginGoogle = async (req, res) => {
             usuario = nuevoUsuario.rows[0];
         }
 
-        // Generar token de autenticación
+        // Generar JWT propio de nuestra aplicación
         const token = jwt.sign(
             {
                 id: usuario.id_usuario,
@@ -112,19 +128,19 @@ const loginGoogle = async (req, res) => {
                 rol: usuario.rol
             },
             process.env.JWT_SECRET,
-            { expiresIn: '1d' }
+            { expiresIn: '7d' }
         );
 
         return res.status(200).json({
-            mensaje: 'Inicio de sesión exitoso',
             token,
             usuario: {
                 id: usuario.id_usuario,
                 nombre: usuario.nombre,
                 apellido: usuario.apellido,
                 email: usuario.email,
-                rol: usuario.rol,
-                foto_perfil: usuario.foto_perfil
+                telefono: usuario.telefono,
+                foto_perfil: usuario.foto_perfil,
+                rol: usuario.rol
             }
         });
 
@@ -132,7 +148,7 @@ const loginGoogle = async (req, res) => {
         console.error('Error en login con Google:', error);
 
         return res.status(500).json({
-            mensaje: 'Error al iniciar sesión con Google'
+            mensaje: 'Error interno al iniciar sesión con Google'
         });
     }
 };
