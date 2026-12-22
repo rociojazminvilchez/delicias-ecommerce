@@ -1,0 +1,63 @@
+:root {
+  /* Roles de color · Material 3 (Delicias) */
+  --md-primary: #e8609a;
+  --md-on-primary: #ffffff;
+  --md-primary-container: #f9c5d8;
+  --md-on-primary-container: #5a3a3f;
+  --md-secondary: #7b5bb5;
+  --md-secondary-container: #dccbf2;
+  --md-tertiary-container: #cde9d6;
+  --md-warm: #ffefb0;
+  --md-surface: #fff6f4;
+  --md-surface-container: #ffffff;
+  --md-surface-high: #ffd3b6;
+  --md-on-surface: #5a3a3f;
+  --md-on-surface-variant: #7d6267;
+  --md-outline: #b8979d;
+  --md-outline-variant: #e8d5d9;
+  --md-error: #b3261e;
+  --md-error-container: #f9dedc;
+  --md-focus-ring: rgba(232, 96, 154, 0.18);
+  --md-error-ring: rgba(179, 38, 30, 0.14);
+
+  /* Alias retrocompatibles con hojas existentes */
+  --fondo: var(--md-surface);
+  --rosa: var(--md-primary);
+  --rosa-claro: var(--md-primary-container);
+  --durazno: var(--md-surface-high);
+  --texto: var(--md-on-surface);
+
+  /* Forma (radios) */
+  --radio-xs: 4px;
+  --radio-sm: 8px;
+  --radio-md: 16px;
+  --radio-lg: 24px;
+  --radio-xl: 32px;
+  --radio-full: 999px;
+
+  /* Elevación */
+  --elevacion-0: none;
+  --elevacion-1: 0 2px 8px rgba(90, 58, 63, 0.06);
+  --elevacion-2: 0 4px 16px rgba(90, 58, 63, 0.08);
+  --elevacion-3: 0 10px 28px rgba(90, 58, 63, 0.12);
+
+  /* Espaciado · base 4px */
+  --espacio-1: 4px;
+  --espacio-2: 8px;
+  --espacio-3: 12px;
+  --espacio-4: 16px;
+  --espacio-5: 20px;
+  --espacio-6: 24px;
+  --espacio-8: 32px;
+  --espacio-12: 48px;
+  --espacio-16: 64px;
+
+  /* Layout global (CAF-19) */
+  --ancho-maximo: 80%;
+}
+
+@media (max-width: 700px) {
+  :root {
+    --ancho-maximo: 100%;
+  }
+}
