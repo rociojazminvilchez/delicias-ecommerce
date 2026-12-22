@@ -1,11 +1,5 @@
-:root {
-  --fondo: #fdf3ef;
-  --rosa: #e8609a;
-  --rosa-claro: #f4c6dc;
-  --durazno: #fde0c9;
-  --texto: #5a3a3a;
-  --ancho-maximo: 80%;
-}
+@import "./styles/tokens.css";
+@import "./styles/ui.css";
 
 * {
   box-sizing: border-box;
@@ -44,12 +38,6 @@ a {
 
 .tienda-main > * {
   width: 100%;
-}
-
-@media (max-width: 700px) {
-  :root {
-    --ancho-maximo: 100%;
-  }
 }
 
 /* Campos con error */

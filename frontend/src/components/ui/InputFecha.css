@@ -1,0 +1,286 @@
+.fecha-input {
+  position: relative;
+  width: 100%;
+}
+
+.fecha-input__control {
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 8px 6px 14px;
+  border: 1.5px solid var(--md-outline);
+  border-radius: var(--radio-md);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.fecha-input__control:hover:not(:disabled) {
+  border-color: var(--md-on-surface);
+}
+
+.fecha-input__control:focus-visible,
+.fecha-input--abierto .fecha-input__control {
+  outline: none;
+  border-color: var(--md-primary);
+  box-shadow: 0 0 0 3px var(--md-focus-ring);
+}
+
+.fecha-input__control:disabled {
+  background: var(--md-surface);
+  border-color: var(--md-outline-variant);
+  color: var(--md-on-surface-variant);
+  cursor: not-allowed;
+}
+
+.fecha-input__texto {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fecha-input__texto--placeholder {
+  color: var(--md-on-surface-variant);
+  opacity: 0.75;
+}
+
+.fecha-input__icono {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: var(--md-primary-container);
+  color: var(--md-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.fecha-input__control:hover:not(:disabled) .fecha-input__icono,
+.fecha-input__icono--activo {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+}
+
+/* ---------- Popover Calendario ---------- */
+.fecha-calendario {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 40;
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 20px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radio-lg);
+  background: var(--md-surface-container);
+  box-shadow: var(--elevacion-3);
+}
+
+.fecha-calendario__encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-2);
+  margin-bottom: var(--espacio-4);
+}
+
+.fecha-calendario__titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  margin-left: -8px;
+  border: none;
+  border-radius: var(--radio-sm);
+  background: transparent;
+  font-family: "Fraunces", Georgia, serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+  cursor: pointer;
+}
+
+.fecha-calendario__titulo:hover {
+  background: var(--md-surface);
+}
+
+.fecha-calendario__caret {
+  font-size: 14px;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+
+.fecha-calendario__caret--arriba {
+  transform: rotate(180deg);
+}
+
+.fecha-calendario__nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.fecha-calendario__nav-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--md-surface);
+  color: var(--md-on-surface);
+  font-size: 20px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.fecha-calendario__nav-btn:hover {
+  background: var(--md-primary-container);
+}
+
+.fecha-calendario__nav-btn:focus-visible,
+.fecha-calendario__titulo:focus-visible,
+.fecha-calendario__dia:focus-visible,
+.fecha-calendario__mes:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--md-focus-ring);
+}
+
+.fecha-calendario__semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin-bottom: var(--espacio-2);
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--md-on-surface-variant);
+}
+
+.fecha-calendario__dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  justify-items: center;
+}
+
+.fecha-calendario__dia {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.fecha-calendario__dia:hover {
+  background: var(--md-surface);
+}
+
+.fecha-calendario__dia--fuera {
+  color: var(--md-on-surface-variant);
+  opacity: 0.35;
+}
+
+.fecha-calendario__dia--hoy {
+  border-color: var(--md-primary);
+  color: var(--md-primary);
+  font-weight: 700;
+}
+
+.fecha-calendario__dia--seleccionado,
+.fecha-calendario__dia--seleccionado:hover {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+  color: var(--md-on-primary);
+  font-weight: 700;
+  opacity: 1;
+}
+
+.fecha-calendario__meses {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 8px 0;
+}
+
+.fecha-calendario__mes {
+  min-height: 40px;
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radio-full);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.fecha-calendario__mes:hover {
+  background: var(--md-surface);
+  border-color: var(--md-outline);
+}
+
+.fecha-calendario__mes--activo {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+  color: var(--md-on-primary);
+  font-weight: 700;
+}
+
+.fecha-calendario__divisor {
+  border: none;
+  border-top: 1px solid var(--md-outline-variant);
+  margin: var(--espacio-4) 0 var(--espacio-3);
+}
+
+.fecha-calendario__pie {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-3);
+}
+
+.fecha-calendario__nota {
+  margin: 0;
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+}
+
+.fecha-calendario__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--espacio-2);
+}
+
+.fecha-calendario__btn {
+  min-height: 38px;
+  padding: 0 18px;
+}
+
+@media (max-width: 700px) {
+  .fecha-calendario {
+    width: 100%;
+    min-width: 280px;
+  }
+}

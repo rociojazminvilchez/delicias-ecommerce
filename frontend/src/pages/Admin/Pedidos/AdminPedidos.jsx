@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { obtenerPedidos } from "../../../services/pedidosApi";
+import Campo from "../../../components/ui/Campo";
+import InputFecha from "../../../components/ui/InputFecha";
 import "./AdminPedidos.css";
 
 const ESTADOS = [
@@ -61,35 +63,52 @@ export default function AdminPedidos() {
     <section className="admin-seccion">
       <h1>Pedidos</h1>
 
-      <div className="pedidos-filtros">
-        <label>
-          Estado
-          <select value={estado} onChange={(e) => setEstado(e.target.value)}>
+      <div className="ui-card pedidos-filtros">
+        <Campo id="pedidos-estado" label="Estado">
+          <select
+            id="pedidos-estado"
+            value={estado}
+            onChange={(e) => setEstado(e.target.value)}
+          >
             {ESTADOS.map((opcion) => (
               <option key={opcion.valor} value={opcion.valor}>
                 {opcion.texto}
               </option>
             ))}
           </select>
-        </label>
+        </Campo>
 
-        <label>
-          Desde
-          <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
-        </label>
+        <Campo id="pedidos-desde" label="Desde">
+          <InputFecha
+            id="pedidos-desde"
+            value={desde}
+            onChange={setDesde}
+          />
+        </Campo>
 
-        <label>
-          Hasta
-          <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
-        </label>
+        <Campo id="pedidos-hasta" label="Hasta">
+          <InputFecha
+            id="pedidos-hasta"
+            value={hasta}
+            onChange={setHasta}
+          />
+        </Campo>
 
-        <button type="button" onClick={limpiarFiltros}>
+        <button
+          type="button"
+          className="ui-btn ui-btn--outlined pedidos-filtros__limpiar"
+          onClick={limpiarFiltros}
+        >
           Limpiar filtros
         </button>
       </div>
 
       {cargando && <p>Cargando pedidos...</p>}
-      {error && <p className="pedidos-error">{error}</p>}
+      {error && (
+        <p className="ui-alerta-error" role="alert">
+          {error}
+        </p>
+      )}
 
       {!cargando && !error && (
         pedidosFiltrados.length === 0 ? (

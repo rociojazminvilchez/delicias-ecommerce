@@ -1,0 +1,305 @@
+/* =====================================================================
+   Delicias · Primitivas UI Material 3 (CSS nativo sin dependencias)
+   ===================================================================== */
+
+/* ---------- Tarjetas ---------- */
+.ui-card {
+  background: var(--md-surface-container);
+  border: 1px solid var(--md-outline-variant);
+  border-radius: var(--radio-lg);
+  box-shadow: var(--elevacion-1);
+  padding: var(--espacio-8);
+}
+
+.ui-card--outlined {
+  box-shadow: var(--elevacion-0);
+  border-color: var(--md-outline);
+}
+
+.ui-card--filled {
+  background: var(--md-surface-high);
+  border-color: transparent;
+  box-shadow: var(--elevacion-0);
+}
+
+.ui-card--elevated {
+  border-color: var(--md-outline-variant);
+  box-shadow: var(--elevacion-2);
+}
+
+/* ---------- Layout de formularios ---------- */
+.ui-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espacio-4);
+}
+
+.ui-form__grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--espacio-4);
+}
+
+/* ---------- Campos Outlined ---------- */
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.campo label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--md-on-surface);
+  transition: color 0.15s ease;
+}
+
+.campo:focus-within > label {
+  color: var(--md-primary);
+}
+
+.campo input:not([type="checkbox"]):not([type="radio"]),
+.campo select,
+.campo textarea {
+  width: 100%;
+  min-height: 46px;
+  padding: 11px 14px;
+  border: 1.5px solid var(--md-outline);
+  border-radius: var(--radio-md);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.campo textarea {
+  resize: vertical;
+  min-height: 96px;
+}
+
+.campo input:not([type="checkbox"]):not([type="radio"])::placeholder,
+.campo textarea::placeholder {
+  color: var(--md-on-surface-variant);
+  opacity: 0.75;
+}
+
+.campo input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled),
+.campo select:hover:not(:disabled),
+.campo textarea:hover:not(:disabled) {
+  border-color: var(--md-on-surface);
+}
+
+.campo input:not([type="checkbox"]):not([type="radio"]):focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--md-primary);
+  box-shadow: 0 0 0 3px var(--md-focus-ring);
+}
+
+.campo input:disabled,
+.campo select:disabled,
+.campo textarea:disabled {
+  background: var(--md-surface);
+  border-color: var(--md-outline-variant);
+  color: var(--md-on-surface-variant);
+  cursor: not-allowed;
+}
+
+.campo--error input:not([type="checkbox"]):not([type="radio"]),
+.campo--error select,
+.campo--error textarea {
+  border-color: var(--md-error);
+}
+
+.campo--error input:not([type="checkbox"]):not([type="radio"]):focus,
+.campo--error select:focus,
+.campo--error textarea:focus {
+  border-color: var(--md-error);
+  box-shadow: 0 0 0 3px var(--md-error-ring);
+}
+
+.campo__ayuda {
+  font-size: 12px;
+  color: var(--md-on-surface-variant);
+}
+
+.campo__error {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--md-error);
+}
+
+/* ---------- Alerta de error ---------- */
+.ui-alerta-error {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: var(--radio-md);
+  background: var(--md-error-container);
+  color: var(--md-error);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* ---------- Grupo de opciones Radio / Checkbox ---------- */
+.ui-opcion-grupo {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ui-opcion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espacio-3);
+  padding: 14px 16px;
+  border: 1.5px solid var(--md-outline-variant);
+  border-radius: var(--radio-md);
+  background: var(--md-surface-container);
+  color: var(--md-on-surface);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ui-opcion:hover {
+  border-color: var(--md-outline);
+  background: var(--md-surface);
+}
+
+.ui-opcion:has(input:checked),
+.ui-opcion--seleccionada {
+  border-color: var(--md-primary);
+  background: #fff0f6;
+}
+
+.ui-opcion:has(input:focus-visible) {
+  outline: none;
+  border-color: var(--md-primary);
+  box-shadow: 0 0 0 3px var(--md-focus-ring);
+}
+
+.ui-opcion__contenido {
+  display: flex;
+  align-items: center;
+  gap: var(--espacio-3);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.ui-opcion input[type="radio"],
+.ui-opcion input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--md-primary);
+  cursor: pointer;
+}
+
+.ui-opcion__badge {
+  padding: 4px 10px;
+  border-radius: var(--radio-full);
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* ---------- Botones Material 3 ---------- */
+.ui-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--espacio-2);
+  min-height: 48px;
+  padding: 0 var(--espacio-6);
+  border: 1.5px solid transparent;
+  border-radius: var(--radio-full);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.ui-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--md-focus-ring);
+}
+
+.ui-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-btn--filled {
+  background: var(--md-primary);
+  color: var(--md-on-primary);
+}
+
+.ui-btn--filled:hover:not(:disabled) {
+  opacity: 0.92;
+  box-shadow: var(--elevacion-1);
+}
+
+.ui-btn--tonal {
+  background: var(--md-primary-container);
+  color: var(--md-on-primary-container);
+}
+
+.ui-btn--tonal:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.ui-btn--outlined {
+  background: transparent;
+  border-color: var(--md-outline);
+  color: var(--md-on-surface);
+}
+
+.ui-btn--outlined:hover:not(:disabled) {
+  background: var(--md-surface);
+  border-color: var(--md-primary);
+  color: var(--md-primary);
+}
+
+.ui-btn--text {
+  background: transparent;
+  color: var(--md-primary);
+  padding: 0 var(--espacio-3);
+}
+
+.ui-btn--text:hover:not(:disabled) {
+  background: rgba(232, 96, 154, 0.08);
+}
+
+.ui-btn--full {
+  width: 100%;
+}
+
+/* ---------- Divisor ---------- */
+.ui-divider {
+  border: none;
+  border-top: 1px solid var(--md-outline-variant);
+  margin: var(--espacio-5) 0;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 700px) {
+  .ui-card {
+    padding: var(--espacio-5);
+  }
+
+  .ui-form__grid-2 {
+    grid-template-columns: 1fr;
+  }
+
+  .ui-opcion {
+    flex-wrap: wrap;
+  }
+}

@@ -1,16 +1,30 @@
 .pedidos-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  align-items: flex-end;
-  margin-bottom: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  gap: var(--espacio-4);
+  align-items: end;
+  padding: var(--espacio-5);
+  margin-bottom: var(--espacio-6);
 }
 
-.pedidos-filtros label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.9rem;
+.pedidos-filtros__limpiar {
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .pedidos-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pedidos-filtros__limpiar {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .pedidos-filtros {
+    grid-template-columns: 1fr;
+  }
 }
 
 .pedidos-tabla {
@@ -36,6 +50,5 @@
 .pedido-estado--entregado { background: #d1e7dd; }
 .pedido-estado--cancelado { background: #f8d7da; }
 
-.pedidos-error { color: #b02a37; }
 .pedido-estado--confirmado { background: #cfe2ff; }
 .pedido-estado--preparado { background: #e2d9f3; }
