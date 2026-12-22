@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useCarrito } from "../../context/CarritoContext";
+import { formatearFecha } from "../../utils/formato";
 import "./Checkout.css";
 
 const METODOS_PAGO = [
@@ -16,8 +17,14 @@ export default function Checkout() {
   const [metodoPago, setMetodoPago] = useState("transferencia");
 
   const { nombre, email, fecha, horario } = location.state || {};
+  const faltanDatos = !nombre || !email || !fecha || !horario;
 
+  if (faltanDatos) {
+    return <Navigate to={carrito.length === 0 ? "/carrito" : "/retiro"} replace />;
+  }
   function confirmarPedido() {
+    if (faltanDatos || carrito.length === 0) return;
+
     const pedido = {
       numero: Date.now(),
       fecha,
@@ -73,16 +80,16 @@ export default function Checkout() {
 
         <div className="checkout-datos">
           <p>
-            <strong>Fecha:</strong> {fecha || "No seleccionada"}
+            <strong>Fecha:</strong> {formatearFecha(fecha)}
           </p>
           <p>
-            <strong>Horario:</strong> {horario || "No seleccionado"}
+            <strong>Horario:</strong> {horario}
           </p>
           <p>
-            <strong>Retira:</strong> {nombre || "No informado"}
+            <strong>Retira:</strong> {nombre}
           </p>
           <p>
-            <strong>Email:</strong> {email || "No informado"}
+            <strong>Email:</strong> {email}
           </p>
         </div>
       </section>

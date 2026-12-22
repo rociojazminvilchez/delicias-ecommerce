@@ -2,6 +2,20 @@ import { useEffect, useRef, useState } from "react";
 import { listarCategorias } from "../../../services/productosApi";
 import "./ProductoForm.css";
 
+import { enfocarPrimerError, propsDeError } from "../../../utils/validaciones";
+
+const PRECIO_MAXIMO = 10_000_000;
+const LARGO_MINIMO_VARIANTE = 2;
+
+function validarPrecio(texto) {
+  if (texto === "") return "El precio es obligatorio.";
+  const numero = Number(texto);
+  if (!Number.isFinite(numero)) return "Ingresá un número válido.";
+  if (numero <= 0) return "El precio tiene que ser mayor a 0.";
+  if (numero > PRECIO_MAXIMO) return `El precio no puede superar $${PRECIO_MAXIMO.toLocaleString("es-AR")}.`;
+  if (!/^\d+(\.\d{1,2})?$/.test(texto)) return "Usá como máximo 2 decimales.";
+  return null;
+}
 // Formulario de producto. Lo usan el alta (NuevoProducto) y la edición (EditarProducto).
 //
 // Props:
@@ -60,6 +74,7 @@ function validarImagen(archivo) {
   return null;
 }
 
+
 function validar(valores, esEdicion) {
   const errores = {};
 
@@ -72,11 +87,10 @@ function validar(valores, esEdicion) {
   if (!valores.idCategoria) {
     errores.idCategoria = "Elegí una categoría.";
   }
-  if (valores.precio === "") {
-    errores.precio = "El precio es obligatorio.";
-  } else if (Number(valores.precio) < 0) {
-    errores.precio = "El precio no puede ser negativo.";
-  }
+
+  const errorPrecio = validarPrecio(valores.precio);
+  if (errorPrecio) errores.precio = errorPrecio;
+
   if (valores.descripcionCorta.length > MAXIMO_DESCRIPCION_CORTA) {
     errores.descripcionCorta = `Máximo ${MAXIMO_DESCRIPCION_CORTA} caracteres.`;
   }
@@ -86,19 +100,26 @@ function validar(valores, esEdicion) {
     errores.anticipacionHoras = "Ingresá una cantidad de horas entera, 0 o más.";
   }
 
-  // Variantes: cada fila necesita nombre y precio, y no se pueden repetir nombres
+  // Variantes: cada fila puede tener error de nombre y de precio a la vez
   const erroresVariantes = {};
   const nombresVistos = new Set();
   valores.variantes.forEach((variante) => {
+    const errorFila = {};
     const nombre = variante.nombre.trim().toLowerCase();
+
     if (!nombre) {
-      erroresVariantes[variante.id] = "Completá el nombre de la variante.";
+      errorFila.nombre = "Completá el nombre de la variante.";
+    } else if (nombre.length < LARGO_MINIMO_VARIANTE) {
+      errorFila.nombre = `El nombre necesita al menos ${LARGO_MINIMO_VARIANTE} caracteres.`;
     } else if (nombresVistos.has(nombre)) {
-      erroresVariantes[variante.id] = "Ya hay otra variante con este nombre.";
-    } else if (variante.precio === "" || Number(variante.precio) < 0) {
-      erroresVariantes[variante.id] = "El precio tiene que ser 0 o más.";
+      errorFila.nombre = "Ya hay otra variante con este nombre.";
     }
-    nombresVistos.add(nombre);
+    if (nombre) nombresVistos.add(nombre);
+
+    const errorPrecioVariante = validarPrecio(variante.precio);
+    if (errorPrecioVariante) errorFila.precio = errorPrecioVariante;
+
+    if (Object.keys(errorFila).length > 0) erroresVariantes[variante.id] = errorFila;
   });
   if (Object.keys(erroresVariantes).length > 0) {
     errores.variantes = erroresVariantes;
@@ -193,28 +214,53 @@ export default function ProductoForm({
     cambiarCampo("variantes", [...valores.variantes, nuevaVariante()]);
   }
 
+
+
+  function limpiarErrorVariante(id, campo) {
+    setErrores((actuales) => {
+      const fila = actuales.variantes?.[id];
+      if (!fila || (campo && !fila[campo])) return actuales;
+
+      const nuevasFilas = { ...actuales.variantes };
+      if (campo) nuevasFilas[id] = { ...fila, [campo]: undefined };
+      else delete nuevasFilas[id];
+
+      // Si la fila ya no tiene errores, se borra
+      if (nuevasFilas[id] && !nuevasFilas[id].nombre && !nuevasFilas[id].precio) delete nuevasFilas[id];
+
+      return {
+        ...actuales,
+        variantes: Object.keys(nuevasFilas).length ? nuevasFilas : undefined,
+      };
+    });
+  }
+
   function cambiarVariante(id, campo, valor) {
-    cambiarCampo(
-      "variantes",
-      valores.variantes.map((v) => (v.id === id ? { ...v, [campo]: valor } : v))
-    );
+    setValores((actuales) => ({
+      ...actuales,
+      variantes: actuales.variantes.map((v) => (v.id === id ? { ...v, [campo]: valor } : v)),
+    }));
+    limpiarErrorVariante(id, campo);
   }
 
   function quitarVariante(id) {
-    cambiarCampo(
-      "variantes",
-      valores.variantes.filter((v) => v.id !== id)
-    );
+    setValores((actuales) => ({
+      ...actuales,
+      variantes: actuales.variantes.filter((v) => v.id !== id),
+    }));
+    limpiarErrorVariante(id);
   }
 
+  const refFormulario = useRef(null);
   function enviar(e) {
     e.preventDefault();
-
     const nuevosErrores = validar(valores, esEdicion);
     setErrores(nuevosErrores);
 
     if (Object.keys(nuevosErrores).length === 0) {
       onSubmit(valores);
+    } else {
+      enfocarPrimerError(refFormulario.current);
     }
   }
 
@@ -222,7 +268,7 @@ export default function ProductoForm({
   const caracteresDescripcion = valores.descripcionCorta.length;
 
   return (
-    <form className="producto-form" onSubmit={enviar} noValidate>
+    <form ref={refFormulario} className="producto-form" onSubmit={enviar} noValidate>
       <div className="producto-form__columna">
         <fieldset className="producto-form__bloque">
           <legend>Imagen</legend>
@@ -241,10 +287,12 @@ export default function ProductoForm({
               type="file"
               accept="image/jpeg,image/png,image/webp"
               onChange={elegirImagen}
+              {...propsDeError(errores, "imagen")}
+
             />
           </label>
           <p className="producto-form__ayuda">JPG, PNG o WEBP, hasta 5 MB.</p>
-          {errores.imagen && <p className="producto-form__error">{errores.imagen}</p>}
+          {errores.imagen && <p className="producto-form__error" id="error-imagen">{errores.imagen}</p>}
         </fieldset>
 
         <fieldset className="producto-form__bloque">
@@ -286,15 +334,17 @@ export default function ProductoForm({
               maxLength={100}
               value={valores.nombre}
               onChange={(e) => cambiarCampo("nombre", e.target.value)}
+              {...propsDeError(errores, "nombre")}
             />
           </label>
-          {errores.nombre && <p className="producto-form__error">{errores.nombre}</p>}
+          {errores.nombre && <p className="producto-form__error" id="error-nombre">{errores.nombre}</p>}
 
           <label className="producto-form__campo">
             Categoría *
             <select
               value={valores.idCategoria}
               onChange={(e) => cambiarCampo("idCategoria", e.target.value)}
+              {...propsDeError(errores, "idCategoria")}
             >
               <option value="">Elegí una categoría</option>
               {categorias.map((categoria) => (
@@ -310,7 +360,9 @@ export default function ProductoForm({
             </p>
           )}
           {errores.idCategoria && (
-            <p className="producto-form__error">{errores.idCategoria}</p>
+            <p className="producto-form__error" id="error-idCategoria">
+              {errores.idCategoria}
+            </p>
           )}
 
           <div className="producto-form__fila">
@@ -319,13 +371,15 @@ export default function ProductoForm({
                 Precio base ($) *
                 <input
                   type="number"
-                  min="0"
+                  min="0.01"
+                  max={PRECIO_MAXIMO}
                   step="0.01"
                   value={valores.precio}
                   onChange={(e) => cambiarCampo("precio", e.target.value)}
+                  {...propsDeError(errores, "precio")}
                 />
               </label>
-              {errores.precio && <p className="producto-form__error">{errores.precio}</p>}
+              {errores.precio && <p className="producto-form__error" id="error-precio">{errores.precio}</p>}
             </div>
 
             <div>
@@ -334,6 +388,8 @@ export default function ProductoForm({
                 <select
                   value={valores.anticipacionHoras}
                   onChange={(e) => cambiarCampo("anticipacionHoras", e.target.value)}
+                  {...propsDeError(errores, "anticipacionHoras")}
+                  
                 >
                   {/* Si un producto viejo tiene otro valor, se muestra igual para no perderlo */}
                   {!OPCIONES_ANTICIPACION.includes(valores.anticipacionHoras) && (
@@ -349,7 +405,9 @@ export default function ProductoForm({
                 </select>
               </label>
               {errores.anticipacionHoras && (
-                <p className="producto-form__error">{errores.anticipacionHoras}</p>
+                <p className="producto-form__error" id="error-anticipacionHoras">
+                  {errores.anticipacionHoras}
+                </p>
               )}
             </div>
           </div>
@@ -360,6 +418,7 @@ export default function ProductoForm({
               type="text"
               value={valores.descripcionCorta}
               onChange={(e) => cambiarCampo("descripcionCorta", e.target.value)}
+              {...propsDeError(errores, "descripcionCorta")}
             />
           </label>
           <p
@@ -372,16 +431,14 @@ export default function ProductoForm({
             {caracteresDescripcion}/{MAXIMO_DESCRIPCION_CORTA}
           </p>
           {errores.descripcionCorta && (
-            <p className="producto-form__error">{errores.descripcionCorta}</p>
+            <p className="producto-form__error" id="error-descripcionCorta">
+              {errores.descripcionCorta}
+            </p>
           )}
 
           <label className="producto-form__campo">
             Descripción larga
-            <textarea
-              rows={5}
-              value={valores.descripcion}
-              onChange={(e) => cambiarCampo("descripcion", e.target.value)}
-            />
+          
           </label>
         </fieldset>
 
@@ -396,6 +453,7 @@ export default function ProductoForm({
               placeholder="Ej: Unidad, Entera"
               value={valores.presentacion}
               onChange={(e) => cambiarCampo("presentacion", e.target.value)}
+             
             />
           </label>
 
@@ -403,39 +461,53 @@ export default function ProductoForm({
             Agregá variantes si el producto se vende en distintos tamaños, cada uno con su precio.
           </p>
 
-          {valores.variantes.map((variante) => (
-            <div key={variante.id}>
-              <div className="producto-form__variante">
-                <input
-                  type="text"
-                  maxLength={80}
-                  placeholder="Ej: 8 porciones"
-                  aria-label="Nombre de la variante"
-                  value={variante.nombre}
-                  onChange={(e) => cambiarVariante(variante.id, "nombre", e.target.value)}
-                />
-                <input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="Precio"
-                  aria-label="Precio de la variante"
-                  value={variante.precio}
-                  onChange={(e) => cambiarVariante(variante.id, "precio", e.target.value)}
-                />
-                <button
-                  type="button"
-                  className="producto-form__quitar"
-                  onClick={() => quitarVariante(variante.id)}
-                >
-                  Quitar
-                </button>
+          {valores.variantes.map((variante) => {
+            const errorFila = errores.variantes?.[variante.id];
+            const idError = errorFila ? `error-variante-${variante.id}` : undefined;
+
+            return (
+              <div key={variante.id}>
+                <div className="producto-form__variante">
+                  <input
+                    type="text"
+                    maxLength={80}
+                    placeholder="Ej: 8 porciones"
+                    aria-label="Nombre de la variante"
+                    value={variante.nombre}
+                    onChange={(e) => cambiarVariante(variante.id, "nombre", e.target.value)}
+                    aria-invalid={Boolean(errorFila?.nombre)}
+                    aria-describedby={idError}
+                  />
+                  <input
+                    type="number"
+                    min="0.01"
+                    max={PRECIO_MAXIMO}
+                    step="0.01"
+                    placeholder="Precio"
+                    aria-label="Precio de la variante"
+                    value={variante.precio}
+                    onChange={(e) => cambiarVariante(variante.id, "precio", e.target.value)}
+                    aria-invalid={Boolean(errorFila?.precio)}
+                    aria-describedby={idError}
+                  />
+                  <button
+                    type="button"
+                    className="producto-form__quitar"
+                    onClick={() => quitarVariante(variante.id)}
+                  >
+                    Quitar
+                  </button>
+                </div>
+
+                {errorFila && (
+                  <div id={idError}>
+                    {errorFila.nombre && <p className="producto-form__error">{errorFila.nombre}</p>}
+                    {errorFila.precio && <p className="producto-form__error">{errorFila.precio}</p>}
+                  </div>
+                )}
               </div>
-              {errores.variantes?.[variante.id] && (
-                <p className="producto-form__error">{errores.variantes[variante.id]}</p>
-              )}
-            </div>
-          ))}
+            );
+          })}
 
           <button
             type="button"
@@ -456,6 +528,7 @@ export default function ProductoForm({
               placeholder="Ej: harina, manteca, huevos"
               value={valores.ingredientes}
               onChange={(e) => cambiarCampo("ingredientes", e.target.value)}
+
             />
           </label>
           <p className="producto-form__ayuda">Separados por comas.</p>

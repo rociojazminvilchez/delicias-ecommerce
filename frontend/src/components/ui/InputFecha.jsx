@@ -84,6 +84,7 @@ export default function InputFecha({
   placeholder = "dd/mm/aaaa",
   notaPie = "",
   disabled = false,
+  ...resto
 }) {
   const contenedorRef = useRef(null);
   const hoyIso = obtenerHoyIso();
@@ -193,6 +194,7 @@ export default function InputFecha({
         aria-expanded={abierto}
         disabled={disabled}
         onClick={alternarCalendario}
+        {...resto}
       >
         <span
           className={`fecha-input__texto${

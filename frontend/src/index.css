@@ -40,3 +40,11 @@ a {
   width: 100%;
 }
 
+/* Campos con error */
+form input[aria-invalid="true"],
+form select[aria-invalid="true"],
+form textarea[aria-invalid="true"] {
+  border-color: #c0262d;
+  outline-color: #c0262d;
+}
+

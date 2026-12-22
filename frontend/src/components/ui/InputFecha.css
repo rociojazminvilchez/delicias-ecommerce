@@ -284,3 +284,6 @@
     min-width: 280px;
   }
 }
+.campo--error .fecha-input__control {
+  border-color: var(--md-error);
+}
