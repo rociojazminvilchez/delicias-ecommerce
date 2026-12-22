@@ -31,3 +31,9 @@ export function enfocarPrimerError(formulario) {
     campo.focus({ preventScroll: true });
   });
 }
+export function ariaDeError(id, error) {
+  return {
+    "aria-invalid": Boolean(error),
+    "aria-describedby": error ? `${id}-error` : undefined,
+  };
+}

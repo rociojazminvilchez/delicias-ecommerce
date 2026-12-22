@@ -4,7 +4,7 @@ export default function Campo({ id, label, ayuda, error, children }) {
       <label htmlFor={id}>{label}</label>
       {children}
       {error ? (
-        <span className="campo__error" role="alert">
+        <span id={`${id}-error`} className="campo__error" role="alert">
           {error}
         </span>
       ) : (
