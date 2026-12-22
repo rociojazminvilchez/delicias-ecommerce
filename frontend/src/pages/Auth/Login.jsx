@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../context/AuthContext";
+import Campo from "../../components/ui/Campo";
 import "./Login.css";
 
 export default function Login() {
@@ -37,80 +38,63 @@ export default function Login() {
 
   return (
     <div className="login-container">
-      <div className="login-card">
+      <div className="ui-card login-card">
         <h1>Iniciar sesión</h1>
 
-        <form
-          className="login-form"
-          onSubmit={handleSubmit}
-        >
-          <input
-            type="email"
-            placeholder="Correo electrónico"
-            value={email}
-            onChange={(e) =>
-              setEmail(e.target.value)
-            }
-            required
-          />
+        <form className="ui-form" onSubmit={handleSubmit}>
+          <Campo id="login-email" label="Correo electrónico">
+            <input
+              id="login-email"
+              type="email"
+              placeholder="correo@ejemplo.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+          </Campo>
 
-          <input
-            type="password"
-            placeholder="Contraseña"
-            value={password}
-            onChange={(e) =>
-              setPassword(e.target.value)
-            }
-            required
-          />
+          <Campo id="login-password" label="Contraseña">
+            <input
+              id="login-password"
+              type="password"
+              placeholder="Ingresá tu contraseña"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+          </Campo>
 
           {error && (
-            <p
-              style={{
-                color: "red",
-                margin: "0",
-              }}
-            >
+            <p className="ui-alerta-error" role="alert">
               {error}
             </p>
           )}
 
-          <button
-            type="submit"
-            className="login-btn"
-          >
+          <button type="submit" className="ui-btn ui-btn--filled ui-btn--full">
             Ingresar
           </button>
         </form>
 
         <div className="login-links">
           <p>
-            <Link to="/recuperar-password">
-              ¿Olvidaste tu contraseña?
-            </Link>
+            <Link to="/recuperar-password">¿Olvidaste tu contraseña?</Link>
           </p>
 
           <p>
-            ¿No tienes cuenta?{" "}
-            <Link to="/registro">
-              Regístrate
-            </Link>
+            ¿No tienes cuenta? <Link to="/registro">Regístrate</Link>
           </p>
         </div>
 
-        <hr />
+        <hr className="ui-divider" />
 
-        <p>
-          <strong>Usuario de prueba:</strong>
-          <br />
-          admin@delicias.com
-        </p>
-
-        <p>
-          <strong>Contraseña:</strong>
-          <br />
-          admin123
-        </p>
+        <div className="login-demo">
+          <p>
+            <strong>Usuario de prueba:</strong> admin@delicias.com
+          </p>
+          <p>
+            <strong>Contraseña:</strong> admin123
+          </p>
+        </div>
       </div>
     </div>
   );
