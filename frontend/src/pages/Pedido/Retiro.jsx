@@ -16,6 +16,7 @@ function fechaHoraDeRetiro(fecha, horario) {
   return new Date(anio, mes - 1, dia, hora, minutos);
 }
 
+
 function validar(v, anticipacionHoras) {
   const e = {};
   const nombre = v.nombre.trim();

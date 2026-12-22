@@ -1,5 +1,6 @@
 import { useLocation, useNavigate } from "react-router-dom";
 import "./Confirmacion.css";
+import { formatearFecha } from "../../utils/formato";
 
 export default function Confirmacion() {
   const navigate = useNavigate();
@@ -40,8 +41,7 @@ export default function Confirmacion() {
         </p>
 
         <p>
-          <strong>Fecha:</strong> {pedido.fecha}
-        </p>
+          <strong>Fecha:</strong> {formatearFecha(pedido.fecha)}        </p>
 
         <p>
           <strong>Horario:</strong> {pedido.horario}
