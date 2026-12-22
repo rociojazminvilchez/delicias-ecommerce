@@ -52,3 +52,25 @@ a {
   }
 }
 
+/* Campos con error */
+form input[aria-invalid="true"],
+form select[aria-invalid="true"],
+form textarea[aria-invalid="true"] {
+  border-color: #c0262d;
+  outline-color: #c0262d;
+}
+
+.form-error {
+  margin: 0;
+  color: #c0262d;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.form-exito {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #e3f6e8;
+  color: #1d6b34;
+}
