@@ -9,15 +9,28 @@ import {
 } from "../../utils/validaciones";
 import "./Registro.css";
 
-const VACIO = { nombre: "", email: "", telefono: "", password: "", confirmar: "" };
+const VACIO = { nombre: "", apellido: "", email: "", telefono: "", password: "", confirmar: "" };
 const LARGO_MINIMO_PASSWORD = 8;
+const LARGO_MAXIMO_NOMBRE = 80; // igual que VARCHAR(80) en la tabla usuario
+const REGEX_NOMBRE = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/;
+
+function validarNombre(texto, que) {
+  const limpio = texto.trim();
+  if (!limpio) return `Ingresá tu ${que}.`;
+  if (limpio.length < 2) return `El ${que} necesita al menos 2 letras.`;
+  if (limpio.length > LARGO_MAXIMO_NOMBRE) return `El ${que} puede tener hasta ${LARGO_MAXIMO_NOMBRE} caracteres.`;
+  if (!REGEX_NOMBRE.test(limpio)) return `El ${que} solo puede tener letras.`;
+  return null;
+}
 
 function validar(v) {
   const e = {};
+  const errorNombre = validarNombre(v.nombre, "nombre");
+  if (errorNombre) e.nombre = errorNombre;
 
-  if (!v.nombre.trim()) e.nombre = "Ingresá tu nombre completo.";
-  else if (v.nombre.trim().length < 3) e.nombre = "El nombre necesita al menos 3 caracteres.";
-
+  const errorApellido = validarNombre(v.apellido, "apellido");
+  if (errorApellido) e.apellido = errorApellido;
+  
   if (!v.email.trim()) e.email = "Ingresá tu correo electrónico.";
   else if (!esEmailValido(v.email)) e.email = "El correo no tiene un formato válido (ej: nombre@mail.com).";
 
@@ -61,7 +74,7 @@ export default function Registro() {
   }
 
   // Arma un <Campo> con su input ya conectado al estado y a los errores
-  function campo(nombre, label, tipo, placeholder, autoComplete) {
+  function campo(nombre, label, tipo, placeholder, autoComplete, maxLength) {
     const id = `registro-${nombre}`;
     return (
       <Campo id={id} label={label} error={errores[nombre]}>
@@ -70,6 +83,7 @@ export default function Registro() {
           type={tipo}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          maxLength={maxLength}
           value={valores[nombre]}
           onChange={(e) => cambiar(nombre, e.target.value)}
           {...ariaDeError(id, errores[nombre])}
@@ -84,7 +98,10 @@ export default function Registro() {
         <h1>Crear cuenta</h1>
 
         <form className="ui-form" onSubmit={enviar} noValidate>
-          {campo("nombre", "Nombre completo", "text", "Ej. María Fernández", "name")}
+          <div className="ui-form__grid-2">
+            {campo("nombre", "Nombre", "text", "Ej. María", "given-name", LARGO_MAXIMO_NOMBRE)}
+            {campo("apellido", "Apellido", "text", "Ej. Fernández", "family-name", LARGO_MAXIMO_NOMBRE)}
+          </div>
           {campo("email", "Correo electrónico", "email", "correo@ejemplo.com", "email")}
           {campo("telefono", "Teléfono", "tel", "Ej. 266 400-0000", "tel")}
           {campo("password", "Contraseña", "password", "Mínimo 8 caracteres, con letras y números", "new-password")}
